@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Super Academy</title>
+<style>
+:root{--panel:#fffaf0;--ink:#2b2d42;--acc:#ff7a59;--good:#2ecc71;--bad:#ef476f;--gold:#ffc93c;--blue:#4f8ff7}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--acc) transparent}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--acc);border-radius:4px}::-webkit-scrollbar-track{background:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#5fbf5a;font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;touch-action:none}
+#c{display:block;position:fixed;inset:0;width:100vw;height:100vh}
+button{font-family:inherit;cursor:pointer}
+.hide{display:none!important}
+.hud{position:fixed;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;pointer-events:none;z-index:5}
+.hud>*{pointer-events:auto}
+.pill{background:rgba(255,250,240,.96);border-radius:16px;padding:8px 12px;box-shadow:0 4px 0 rgba(0,0,0,.18);display:flex;align-items:center;gap:10px;font-weight:700;white-space:nowrap}
+.xpbar{width:110px;height:10px;background:#e5dccb;border-radius:6px;overflow:hidden;margin-top:3px}.xpbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4cc9f0,#7b61ff);transition:width .3s}
+.small{font-size:12px;font-weight:600;opacity:.75}
+.right{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.iconbtn{border:0;background:var(--panel);border-radius:14px;width:44px;height:44px;font-size:21px;box-shadow:0 4px 0 rgba(0,0,0,.18)}
+.iconbtn:active{transform:translateY(3px);box-shadow:0 1px 0 rgba(0,0,0,.18)}
+#questPanel{position:fixed;top:72px;left:10px;width:270px;background:rgba(255,250,240,.95);border-radius:16px;padding:10px 12px;box-shadow:0 4px 0 rgba(0,0,0,.18);z-index:5;font-size:14px}
+#questPanel h4{margin:0 0 6px;font-size:15px}
+.qrow{display:flex;gap:8px;align-items:flex-start;padding:5px 0;border-top:1px dashed #e2d6bf}
+.qrow b{color:#c47a00;white-space:nowrap;margin-left:auto}
+#action{position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:6;border:0;background:var(--acc);color:#fff;font-size:20px;font-weight:800;padding:14px 26px;border-radius:20px;box-shadow:0 6px 0 #c4502f;animation:pop .25s;white-space:nowrap}
+#action:active{transform:translate(-50%,4px);box-shadow:0 2px 0 #c4502f}
+@keyframes pop{from{transform:translateX(-50%) scale(.6)}to{transform:translateX(-50%) scale(1)}}
+#actBar{position:fixed;top:70px;left:50%;transform:translateX(-50%);z-index:6;background:#2b2d42;color:#fff;font-weight:800;font-size:18px;padding:8px 8px 8px 16px;border-radius:16px;display:flex;align-items:center;gap:12px;box-shadow:0 4px 0 rgba(0,0,0,.25);white-space:nowrap}
+#actBar button{border:0;background:rgba(255,255,255,.2);color:#fff;width:32px;height:32px;border-radius:10px;font-size:16px}
+#help{position:fixed;left:10px;bottom:10px;font-size:12px;color:#fff;background:rgba(0,0,0,.3);padding:6px 10px;border-radius:10px;z-index:4}
+#toasts{position:fixed;top:120px;left:50%;transform:translateX(-50%);z-index:30;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none}
+.toast{background:#2b2d42;color:#fff;padding:10px 16px;border-radius:14px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.25);animation:tin .3s;max-width:90vw;text-align:center}
+@keyframes tin{from{opacity:0;transform:translateY(-10px)}to{opacity:1}}
+#fade{position:fixed;inset:0;background:#0b0f2a;opacity:0;pointer-events:none;transition:opacity .6s;z-index:40}#fade.on{opacity:1}
+.overlay{position:fixed;inset:0;background:rgba(20,24,50,.55);display:flex;align-items:center;justify-content:center;padding:12px;z-index:20}
+.card{background:var(--panel);border-radius:22px;max-width:640px;width:100%;max-height:92vh;overflow:auto;padding:0 0 18px;box-shadow:0 10px 0 rgba(0,0,0,.22);border:4px solid #fff;animation:cin .25s}
+@keyframes cin{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.mhead{display:flex;align-items:center;justify-content:space-between;color:#fff;font-size:22px;font-weight:800;padding:14px 18px;border-radius:18px 18px 0 0;position:sticky;top:0;z-index:2}
+.x{border:0;background:rgba(255,255,255,.25);color:#fff;font-size:18px;width:36px;height:36px;border-radius:12px}
+.body{padding:16px 18px 0}
+.learn{background:#fff3c4;border:3px dashed #f2c94c;border-radius:16px;padding:12px 16px;font-size:18px;line-height:1.45}
+.learn h3{margin:0 0 6px}
+.big{display:block;width:100%;margin-top:14px;border:0;background:var(--good);color:#fff;font-size:21px;font-weight:800;padding:14px;border-radius:16px;box-shadow:0 5px 0 #1f9a55}
+.big.alt{background:var(--blue);box-shadow:0 5px 0 #2b59c3}
+.big:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(0,0,0,.2)}
+.ghost{border:2px solid #d6c7a6;background:#fff;border-radius:12px;padding:6px 12px;font-weight:700;margin-top:8px}
+.ghost.danger{border-color:#f3a3b5;color:#c0392b}
+.dots{display:flex;gap:6px;margin-bottom:10px}.dots i{flex:1;height:8px;border-radius:6px;background:#e5dccb}.dots i.ok{background:var(--good)}.dots i.no{background:var(--bad)}.dots i.cur{background:#ffb347}
+.qtext{font-size:26px;font-weight:800;margin:8px 0 14px;line-height:1.3;display:flex;gap:10px;align-items:flex-start}
+.qtext button{flex:none;border:0;background:#eee3cc;border-radius:12px;font-size:18px;width:40px;height:40px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{border:3px solid #e2d6bf;background:#fff;border-radius:16px;padding:14px 10px;font-size:20px;font-weight:700;color:var(--ink);box-shadow:0 4px 0 #e2d6bf;min-height:64px}
+.choice:hover:not(:disabled){border-color:var(--blue)}
+.choice.right{background:#d8f8e4;border-color:var(--good);box-shadow:0 4px 0 var(--good)}
+.choice.wrong{background:#ffe0e7;border-color:var(--bad);box-shadow:0 4px 0 var(--bad)}
+.explain{margin-top:12px;padding:12px 14px;border-radius:14px;font-size:17px;line-height:1.4}
+.explain.ok{background:#d8f8e4}.explain.no{background:#ffe9d6}
+.result{text-align:center;font-size:20px}
+.result .stars{font-size:44px;letter-spacing:4px;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.item{background:#fff;border:3px solid #eadfc8;border-radius:16px;padding:10px;text-align:center}
+.item .em{font-size:38px;height:48px;display:flex;align-items:center;justify-content:center}
+.item .sw{width:38px;height:38px;border-radius:50%;margin:5px auto;border:3px solid #fff;box-shadow:0 0 0 2px #ddd}
+.item button{width:100%;border:0;border-radius:10px;padding:7px;font-weight:800;margin-top:6px;color:#fff;background:var(--blue)}
+.item button.buy{background:var(--acc)}.item button.on{background:var(--good)}.item button:disabled{background:#bbb}.item button.on:disabled{background:var(--good);opacity:.8}
+.tabs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{border:0;border-radius:12px;padding:8px 14px;font-weight:800;background:#eee3cc}
+.tabs button.on{background:var(--ink);color:#fff}
+.swatches{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px}
+.swatches button{width:36px;height:36px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #ccc}
+.swatches button.on{box-shadow:0 0 0 3px var(--ink)}
+input[type=text],input[type=password]{font-family:inherit;font-size:20px;padding:10px 12px;border-radius:12px;border:3px solid #e2d6bf;width:100%;font-weight:700;-webkit-user-select:text;user-select:text}
+input:focus{outline:none;border-color:var(--blue)}
+label.lb{font-weight:800;display:block;margin-top:10px;margin-bottom:4px}
+.err{color:#c0392b;font-weight:800;min-height:22px;margin-top:10px;text-align:center}
+.accts{display:flex;flex-wrap:wrap;gap:8px}
+.acct{border:3px solid #e2d6bf;background:#fff;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px}
+.acct:hover{border-color:var(--blue)}
+.stat{display:flex;align-items:center;gap:10px;background:#fff;border-radius:14px;padding:10px 12px;margin-bottom:8px;border:2px solid #eadfc8}
+.stat .em{font-size:28px}.stat .grow{flex:1}
+.title{font-size:44px;font-weight:900;text-align:center;color:#fff;text-shadow:0 4px 0 #2b59c3,0 0 20px rgba(0,0,0,.3);margin:0}
+.npcface{font-size:56px;text-align:center}
+.speech{background:#fff;border-radius:16px;padding:12px 16px;font-size:19px;line-height:1.45;border:3px solid #eadfc8}
+@media(max-width:600px){.qtext{font-size:22px}.choice{font-size:18px}#help{display:none}.title{font-size:34px}#questPanel{width:auto;right:10px}.xpbar{width:70px}#actBar{top:auto;bottom:96px;font-size:16px}.iconbtn{width:38px;height:38px;font-size:18px}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="hud hide" id="hud">
+  <div class="pill" id="hudLeft">
+    <span style="font-size:26px">🎓</span>
+    <div><div id="hName">Player</div><div class="small">Level <span id="hLvl">1</span></div><div class="xpbar"><i id="hXp"></i></div></div>
+  </div>
+  <div class="right">
+    <div class="pill" id="hClock">☀️ 8:00 AM</div>
+    <div class="pill">🪙 <span id="hCoins">0</span></div>
+    <button class="iconbtn" title="Quests" onclick="toggleQuests()">📜</button>
+    <button class="iconbtn" title="Report card" onclick="openReport()">📊</button>
+    <button class="iconbtn" title="Sound" id="sndBtn" onclick="toggleSound()">🔊</button>
+    <button class="iconbtn" title="Sign out" onclick="signOut()">🚪</button>
+  </div>
+</div>
+<div id="questPanel" class="hide"></div>
+<div id="actBar" class="hide"><span id="actTxt"></span><button onclick="quitAct()" title="Stop the game">✕</button></div>
+<button id="action" class="hide" onclick="interact()"></button>
+<div id="help" class="hide">Arrows / WASD to walk • Click anywhere to travel • E to enter or talk • Visit Coach Tigo 🐯 for games</div>
+<div id="toasts"></div>
+<div id="fade"></div>
+<div id="ov" class="overlay hide"><div class="card" id="card"></div></div>
+
+<script>
+// ================= World =================
+const T=40,WW=48,WH=36,HW=14,HH=10;
+let MW=WW,MH=WH;
+const G=0,P=1,W=2,TR=3,B=4,D=5,FL=6,S_=7,FT=8,WL=9,FLR=10,FURN=11,DOOR2=12,FD=13;
+const WMAP=new Uint8Array(WW*WH),HMAP=new Uint8Array(HW*HH);
+let map=WMAP;
+const at=(x,y)=>(x<0||y<0||x>=MW||y>=MH)?TR:map[y*MW+x];
+const set=(x,y,v)=>{if(x>=0&&y>=0&&x<MW&&y<MH)map[y*MW+x]=v};
+const solid=v=>v===W||v===TR||v===B||v===FT||v===WL||v===FURN;
+const rect=(x,y,w,h,v)=>{for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)set(i,j,v)};
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+
+const BUILDINGS=[
+ {id:'math',name:'Math Tower',emoji:'🔢',x:7,y:3,w:7,h:6,wall:'#4f8ff7',roof:'#2b59c3'},
+ {id:'home',name:'My House',emoji:'🏠',x:15,y:3,w:6,h:6,wall:'#f6d186',roof:'#b5651d'},
+ {id:'words',name:'Word Library',emoji:'📚',x:26,y:2,w:8,h:7,wall:'#e94f64',roof:'#a8243b'},
+ {id:'science',name:'Science Lab',emoji:'🧪',x:35,y:3,w:7,h:6,wall:'#3cc47c',roof:'#1f8a50'},
+ {id:'geo',name:'Globe Hall',emoji:'🌍',x:7,y:24,w:7,h:6,wall:'#f59f3a',roof:'#c46b0f'},
+ {id:'shop',name:'Gear Shop',emoji:'🛍️',x:27,y:24,w:7,h:6,wall:'#ff8fb1',roof:'#d64f83'},
+ {id:'history',name:'Time Museum',emoji:'🏛️',x:35,y:24,w:7,h:6,wall:'#9b6ef3',roof:'#6a3fc4'},
+];
+const FIELD={x:7,y:13,w:10,h:8};
+const LAMPS=[];
+const RACE_FLAGS=[[5,10],[23,11],[42,11],[42,31],[23,32],[5,31]];
+function buildMap(){
+ rect(0,0,MW,MH,G);
+ rect(0,0,MW,2,TR);rect(0,MH-2,MW,2,TR);rect(0,0,2,MH,TR);rect(MW-2,0,2,MH,TR);
+ rect(4,10,40,2,P);rect(4,31,40,2,P);rect(4,10,2,23,P);rect(42,10,2,23,P);rect(23,10,2,23,P);
+ rect(18,14,12,8,P);rect(23,17,2,2,FT);
+ rect(33,14,7,6,S_);rect(34,15,5,4,W);
+ rect(FIELD.x,FIELD.y,FIELD.w,FIELD.h,FD);
+ for(let y=23;y<=29;y++)for(let x=15;x<=21;x++)if(rnd()<.45)set(x,y,FL);
+ for(const b of BUILDINGS){
+  rect(b.x,b.y,b.w,b.h,B);b.dx=b.x+Math.floor(b.w/2);b.dy=b.y+b.h-1;set(b.dx,b.dy,D);
+  const road=b.y<15?10:31;for(let y=b.dy+1;y<road;y++)set(b.dx,y,P);
+ }
+ const okTree=(x,y)=>{for(let j=-1;j<=1;j++)for(let i=-1;i<=1;i++){const v=at(x+i,y+j);if(v!==G&&v!==TR&&v!==FL)return false}return true};
+ for(let i=0;i<260;i++){const x=2+Math.floor(rnd()*(MW-4)),y=2+Math.floor(rnd()*(MH-4));
+  if(x>=14&&x<=22&&y>=22&&y<=30)continue; if(at(x,y)===G&&okTree(x,y))set(x,y,TR)}
+ for(let i=0;i<120;i++){const x=Math.floor(rnd()*MW),y=Math.floor(rnd()*MH);if(at(x,y)===G)set(x,y,FL)}
+ for(const n of NPCS){const x=Math.floor(n.x),y=Math.floor(n.y);if(at(x,y)===TR)set(x,y,G)}
+ for(const x of [12,20,28,33,39])LAMPS.push({x:x+.5,y:12.4});
+ for(const x of [6,16,20,26,34])LAMPS.push({x:x+.5,y:30.5});
+ LAMPS.push({x:18.3,y:14.4},{x:29.7,y:14.4},{x:18.3,y:21.8},{x:29.7,y:21.8},{x:6.6,y:22.5},{x:41.4,y:20.5});
+}
+
+const NPCS=[
+ {id:'owl',name:'Professor Hoot',emoji:'🦉',x:21.5,y:16.5},
+ {id:'coach',name:'Coach Tigo',emoji:'🐯',x:6.5,y:16.5},
+ {id:'max',name:'Max the Robot',emoji:'🤖',x:27.5,y:18.5,facts:["Zero is the only number you can't write in Roman numerals!","A googol is 1 followed by 100 zeros!","If you add up all the numbers from 1 to 100 you get 5,050!","Multiply any number by 9 and its digits add up to a multiple of 9. Try 9 × 7 = 63 → 6 + 3 = 9!","A hexagon has 6 sides — that's why bees love them for honeycombs!"]},
+ {id:'pip',name:'Pip',emoji:'🧒',x:38.5,y:12.5,facts:["Octopuses have three hearts!","A day on Venus is longer than its whole year!","Honey never goes bad — people found 3,000-year-old honey that was still fine!","Lightning is hotter than the surface of the Sun!","Your bones are about 5 times stronger than steel of the same weight!"]},
+ {id:'luna',name:'Luna',emoji:'👧',x:10.5,y:22.5,facts:["Russia is so wide it covers 11 time zones!","Canada has more lakes than the rest of the world put together!","Africa has 54 countries — more than any other continent!","The Pacific Ocean is bigger than all the land on Earth combined!","Antarctica is a desert, because it gets very little rain or snow!"]},
+ {id:'sage',name:'Grandma Sage',emoji:'👵',x:38.5,y:21.5,facts:["The Great Pyramid was the tallest building on Earth for about 3,800 years!","Cleopatra lived closer in time to the Moon landing than to the building of the Great Pyramid!","The first Olympic Games were held in Greece about 2,800 years ago!","Paper was invented in China about 2,000 years ago!","The Wright brothers' first flight in 1903 lasted only 12 seconds!"]},
+ {id:'fox',name:'Felix the Fox',emoji:'🦊',x:18.5,y:26.5,wander:true,facts:["'The quick brown fox jumps over the lazy dog' uses every letter of the alphabet. Hey, that's me!","The most common letter in English is E!","'Bookkeeper' has three double letters in a row: oo, kk, ee!","A word that reads the same backwards, like 'level' or 'kayak', is a palindrome!","The longest common English word with no repeated letters is 'uncopyrightable'!"]},
+];
+buildMap();
+
+// ================= House =================
+const HOUSE_FIX=[
+ {id:'bed',x:1,y:2,w:2,h:2,label:()=>isNight()?'😴 Go to sleep':'😴 Take a nap',act:()=>sleep()},
+ {id:'wardrobe',x:4,y:2,w:2,h:1,label:'👕 Change clothes',act:()=>openWardrobe()},
+ {id:'books',x:7,y:2,w:2,h:1,label:'📖 Read a book',act:()=>readBook()},
+ {id:'desk',x:10,y:2,w:2,h:1,label:'💻 Report card',act:()=>openReport()},
+];
+function houseObjects(){return HOUSE_FIX.concat(S?ITEMS.filter(i=>i.type==='decor'&&S.owned.includes(i.id)).map(i=>({id:i.id,x:i.slot.x,y:i.slot.y,w:i.slot.w||1,h:i.slot.h||1,emoji:i.v,label:i.label,act:i.act})):[])}
+function buildHouse(){rect(0,0,HW,HH,FLR);rect(0,0,HW,2,WL);rect(0,0,1,HH,WL);rect(HW-1,0,1,HH,WL);rect(0,HH-1,HW,1,WL);set(7,HH-1,DOOR2);for(const o of houseObjects())rect(o.x,o.y,o.w,o.h,FURN)}
+function setScene(s){if(S)S.scene=s;if(s==='house'){map=HMAP;MW=HW;MH=HH;buildHouse()}else{map=WMAP;MW=WW;MH=WH}}
+
+// ================= Data =================
+const SUBJ={
+ math:{name:'Math',emoji:'🔢',color:'#4f8ff7'},
+ words:{name:'Reading & Words',emoji:'📚',color:'#e94f64'},
+ science:{name:'Science',emoji:'🧪',color:'#3cc47c'},
+ geo:{name:'Geography',emoji:'🌍',color:'#f59f3a'},
+ history:{name:'History',emoji:'🏛️',color:'#9b6ef3'},
+};
+const TIPS={
+ math:["Adding means putting groups together. For 3 + 4, start at 3 and count up 4 more: 4, 5, 6, 7!",
+  "Subtracting means taking away. For 15 − 6, count back 6 from 15 and you land on 9. Check it by adding: 9 + 6 = 15.",
+  "Multiplying is quick adding! 4 × 3 means four groups of 3: 3 + 3 + 3 + 3 = 12.",
+  "Dividing splits things into equal groups. 12 ÷ 3 = 4, because 3 groups of 4 make 12. Division is multiplication backwards!",
+  "To find 1/4 of a number, divide it by 4. To find 3/4, divide by 4 and then multiply by 3. So 3/4 of 20 = 5 × 3 = 15.",
+  "Order of operations: do × and ÷ before + and −. So 2 + 3 × 4 = 2 + 12 = 14. And 10% of a number is that number ÷ 10."],
+ words:["A noun is a person, place, or thing (dog, park, Mia). A verb is an action (run, jump). An adjective describes a noun (fluffy, tall).",
+  "Synonyms are words that mean the same thing, like big and large. Antonyms mean the opposite, like hot and cold.",
+  "A simile compares two things using 'like' or 'as': 'fast as a cheetah'. Read questions slowly and look for clue words!",
+  "Some plurals are irregular: one mouse → two mice, one child → many children, one tooth → two teeth.",
+  "'I before E, except after C' helps with words like friend, piece and receive — but watch out for tricky words like 'weird'!"],
+ science:["Plants make their own food using sunlight, water and carbon dioxide. This is called photosynthesis, and it gives off oxygen for us to breathe!",
+  "Matter comes in three main states: solid (ice), liquid (water) and gas (steam). Heating or cooling changes the state.",
+  "Our solar system has 8 planets. In order from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.",
+  "Animals that eat plants are herbivores, meat-eaters are carnivores, and animals that eat both are omnivores.",
+  "Gravity is the force that pulls things toward each other. It keeps your feet on the ground and the Moon going around Earth!"],
+ geo:["There are 7 continents: Africa, Antarctica, Asia, Australia, Europe, North America and South America.",
+  "There are 5 oceans: Pacific (the biggest), Atlantic, Indian, Southern and Arctic.",
+  "A capital city is where a country's government meets. Paris is the capital of France and Tokyo is the capital of Japan.",
+  "The Sun rises in the east and sets in the west. Remember the compass: Never Eat Soggy Waffles — North, East, South, West!",
+  "The equator is an imaginary line around the middle of Earth. Places near it are usually hot all year."],
+ history:["History is the story of the past. People learn about it from old writings, buildings, tools and art.",
+  "Ancient Egyptians built huge pyramids as tombs for their kings, called pharaohs, over 4,500 years ago.",
+  "George Washington was the first President of the United States. The Declaration of Independence was signed in 1776.",
+  "In 1969, Neil Armstrong became the first person to walk on the Moon during the Apollo 11 mission.",
+  "Inventions change history! The printing press, the telephone and the airplane all changed how people live."],
+};
+// [question, answer, [wrong answers], explanation]
+const BANK={
+ words:[
+  ["Which word means the same as 'happy'?","joyful",["angry","tired","sleepy"],"'Joyful' and 'happy' are synonyms — words with the same meaning."],
+  ["What is the opposite of 'ancient'?","modern",["old","broken","huge"],"Ancient means very old, so its antonym is modern (new)."],
+  ["Which word is spelled correctly?","because",["becuase","becaus","beacuse"],"B-E-C-A-U-S-E. Try saying it in parts: be-cause."],
+  ["Which word is spelled correctly?","friend",["freind","frend","frien"],"Friend is spelled F-R-I-E-N-D. A trick: a friend is there to the 'end'!"],
+  ["Which word is a noun?","mountain",["quickly","jump","blue"],"A noun is a person, place or thing. A mountain is a place/thing."],
+  ["Which word is a verb (an action)?","swim",["chair","purple","happy"],"Swim is something you can do, so it's a verb."],
+  ["Which word is an adjective (describing word)?","fluffy",["run","slowly","table"],"Fluffy describes a noun, like a fluffy cat."],
+  ["What is the plural of 'mouse'?","mice",["mouses","mousies","meese"],"Mouse is irregular: one mouse, two mice."],
+  ["What is the plural of 'child'?","children",["childs","childes","childrens"],"One child, many children."],
+  ["The dog ___ loudly last night.","barked",["barks","barking","bark"],"'Last night' is the past, so we use the past tense: barked."],
+  ["What does 'enormous' mean?","very big",["very small","very fast","very quiet"],"Enormous means huge, like an enormous elephant."],
+  ["Which word rhymes with 'light'?","kite",["lift","late","lit"],"Light and kite both end with the 'ite' sound."],
+  ["Which sentence is correct?","She and I went to the park.",["Her and me went to the park.","Me and her went to the park.","Her and I went to the park."],"Take away the other person: 'She went' and 'I went' both sound right."],
+  ["'As brave as a lion' is an example of…","a simile",["a noun","an antonym","a question"],"A simile compares two things using 'like' or 'as'."],
+  ["Which is a compound word (two words joined)?","sunflower",["flowers","sunny","happily"],"Sun + flower = sunflower!"],
+  ["Which word means 'to look at closely'?","examine",["ignore","whisper","borrow"],"When you examine something, you look at it carefully."],
+  ["What is the short form (contraction) of 'do not'?","don't",["dont'","do'nt","doesn't"],"The apostrophe takes the place of the missing letter O: don't."],
+  ["Which mark goes at the end of a question?","?",[".",",","!"],"Questions end with a question mark: Where are you going?"],
+  ["What is the opposite of 'generous'?","selfish",["kind","giving","friendly"],"Generous people share; selfish people keep things to themselves."],
+  ["Words like 'buzz', 'pop' and 'splash' are called…","onomatopoeia",["similes","rhymes","synonyms"],"Onomatopoeia words sound like the noise they describe!"],
+ ],
+ science:[
+  ["Which gas do plants take in to make their food?","carbon dioxide",["oxygen","helium","nitrogen"],"Plants use carbon dioxide, water and sunlight in photosynthesis — and give off oxygen."],
+  ["Which planet is closest to the Sun?","Mercury",["Venus","Earth","Mars"],"Mercury is the first planet from the Sun."],
+  ["Which is the largest planet in our solar system?","Jupiter",["Saturn","Earth","Neptune"],"Jupiter is so big that more than 1,000 Earths could fit inside it!"],
+  ["At what temperature does water freeze (Celsius)?","0°C",["10°C","32°C","100°C"],"Water freezes at 0°C (which is 32°F) and boils at 100°C."],
+  ["What do we call animals that eat only plants?","herbivores",["carnivores","omnivores","predators"],"Herb = plant. Cows and rabbits are herbivores."],
+  ["Which body part pumps blood around your body?","heart",["lungs","brain","stomach"],"Your heart is a muscle that beats about 100,000 times a day!"],
+  ["How many legs does an insect have?","6",["8","4","10"],"Insects have 6 legs. Spiders have 8, so they are not insects!"],
+  ["What force pulls things down toward Earth?","gravity",["magnetism","friction","wind"],"Gravity pulls everything toward Earth — that's why a dropped ball falls."],
+  ["What does a caterpillar turn into?","a butterfly",["a beetle","a spider","a worm"],"This change is called metamorphosis."],
+  ["What is the Sun?","a star",["a planet","a moon","a comet"],"The Sun is a star — the closest one to Earth."],
+  ["Which of these animals is a mammal?","whale",["shark","frog","eagle"],"Whales breathe air and feed their babies milk, so they are mammals."],
+  ["What do bees make?","honey",["milk","silk","butter"],"Bees turn flower nectar into honey."],
+  ["What is the hardest natural material?","diamond",["gold","iron","glass"],"Diamonds are so hard they are used to cut other materials."],
+  ["Which gas do we need to breathe in to live?","oxygen",["carbon dioxide","helium","hydrogen"],"We breathe in oxygen and breathe out carbon dioxide."],
+  ["How many bones are in an adult human body?","206",["106","306","50"],"Babies are born with about 300 bones, and some join together as they grow."],
+  ["What does a magnet attract?","iron",["wood","plastic","glass"],"Magnets pull on metals like iron and steel."],
+  ["Why does the Moon shine?","it reflects sunlight",["it makes its own light","it is on fire","it is made of ice"],"The Moon has no light of its own — it bounces back light from the Sun."],
+  ["What makes a rainbow?","sunlight bending through raindrops",["clouds painting the sky","the Moon's light","wind blowing dust"],"Raindrops split sunlight into all its colors."],
+  ["Which of these is a liquid?","milk",["ice","steam","a rock"],"Liquids flow and take the shape of their container."],
+  ["What are the three main states of matter?","solid, liquid, gas",["hot, warm, cold","rock, paper, metal","big, medium, small"],"Ice (solid), water (liquid) and steam (gas) are the same stuff in different states."],
+ ],
+ geo:[
+  ["Which is the largest ocean on Earth?","Pacific",["Atlantic","Indian","Arctic"],"The Pacific Ocean covers about one-third of the planet!"],
+  ["How many continents are there?","7",["5","6","8"],"Africa, Antarctica, Asia, Australia, Europe, North America and South America."],
+  ["What is the capital of France?","Paris",["Lyon","Rome","Madrid"],"Paris is home to the Eiffel Tower."],
+  ["What is the capital of Japan?","Tokyo",["Kyoto","Osaka","Seoul"],"Tokyo is one of the biggest cities in the world. (Seoul is in South Korea.)"],
+  ["Which river flows through Egypt?","the Nile",["the Amazon","the Thames","the Danube"],"The Nile is one of the longest rivers in the world."],
+  ["What is the tallest mountain above sea level?","Mount Everest",["K2","Kilimanjaro","Denali"],"Everest is in the Himalayas, between Nepal and China."],
+  ["What is the largest hot desert in the world?","the Sahara",["the Gobi","the Mojave","the Kalahari"],"The Sahara covers much of North Africa."],
+  ["Which continent is Brazil on?","South America",["Africa","Europe","Asia"],"Brazil is the largest country in South America."],
+  ["What is the capital of the United States?","Washington, D.C.",["New York City","Los Angeles","Chicago"],"Washington, D.C. is where the President lives, in the White House."],
+  ["Kangaroos live in the wild in which country?","Australia",["Brazil","Canada","India"],"Kangaroos are found naturally only in Australia."],
+  ["What is the capital of Canada?","Ottawa",["Toronto","Vancouver","Montreal"],"Toronto is bigger, but Ottawa is the capital."],
+  ["Which is the coldest continent?","Antarctica",["Europe","Asia","North America"],"Antarctica is covered in ice and is the coldest place on Earth."],
+  ["What is the capital of Italy?","Rome",["Milan","Venice","Naples"],"Rome is home to the ancient Colosseum."],
+  ["Which country is the largest by land area?","Russia",["Canada","China","Brazil"],"Russia stretches across Europe and Asia."],
+  ["In which direction does the Sun rise?","east",["west","north","south"],"The Sun rises in the east and sets in the west."],
+  ["What is the capital of Egypt?","Cairo",["Giza","Luxor","Alexandria"],"Cairo sits on the banks of the Nile."],
+  ["Which country is shaped like a boot?","Italy",["Spain","Greece","Chile"],"Look at a map — Italy looks like a boot kicking a ball (Sicily)!"],
+  ["The Great Barrier Reef is off the coast of…","Australia",["Mexico","Japan","Iceland"],"It's the largest coral reef system in the world."],
+  ["What is the imaginary line around the middle of Earth called?","the equator",["the horizon","the prime meridian","the North Pole"],"The equator splits Earth into the Northern and Southern Hemispheres."],
+  ["Which ocean is between Europe and North America?","Atlantic",["Pacific","Indian","Arctic"],"Ships and planes cross the Atlantic to travel between them."],
+ ],
+ history:[
+  ["Who was the first President of the United States?","George Washington",["Abraham Lincoln","Thomas Jefferson","John Adams"],"Washington became president in 1789."],
+  ["What did the ancient Egyptians build as tombs for their pharaohs?","pyramids",["the Colosseum","the Eiffel Tower","castles"],"The Great Pyramid of Giza is over 4,500 years old!"],
+  ["Who was the first person to walk on the Moon?","Neil Armstrong",["Buzz Aldrin","Yuri Gagarin","Amelia Earhart"],"Neil Armstrong stepped onto the Moon in 1969. Buzz Aldrin followed him."],
+  ["In what year did people first walk on the Moon?","1969",["1959","1979","1989"],"Apollo 11 landed on the Moon on July 20, 1969."],
+  ["Who is famous for making a practical light bulb?","Thomas Edison",["Isaac Newton","Albert Einstein","Galileo"],"Edison's team made a long-lasting light bulb in 1879."],
+  ["What were the Wright brothers famous for?","the first powered airplane flight",["the first car","the telephone","the first train"],"They flew at Kitty Hawk, North Carolina, in 1903."],
+  ["In which country is the Great Wall?","China",["Egypt","Mexico","India"],"The Great Wall was built over many centuries to protect China."],
+  ["Where did the ancient Olympic Games begin?","Greece",["Italy","Egypt","China"],"They began in Olympia, Greece, about 2,800 years ago."],
+  ["Who painted the Mona Lisa?","Leonardo da Vinci",["Pablo Picasso","Vincent van Gogh","Claude Monet"],"Leonardo was also an inventor and scientist!"],
+  ["Who gave the famous 'I Have a Dream' speech?","Martin Luther King Jr.",["Abraham Lincoln","Nelson Mandela","Rosa Parks"],"He spoke in 1963 about equal rights for everyone."],
+  ["Who is known for inventing the telephone?","Alexander Graham Bell",["Thomas Edison","Henry Ford","the Wright brothers"],"Bell got a patent for the telephone in 1876."],
+  ["In 1492, Christopher Columbus sailed across which ocean?","Atlantic",["Pacific","Indian","Arctic"],"He sailed from Spain across the Atlantic to the Caribbean."],
+  ["Where did ancient Romans watch big games and shows?","the Colosseum",["the pyramids","the Great Wall","Stonehenge"],"The Colosseum in Rome could hold around 50,000 people."],
+  ["About how long ago did the dinosaurs die out?","66 million years",["6 thousand years","1 million years","1 billion years"],"Most scientists think a giant asteroid hit Earth 66 million years ago."],
+  ["Who was the first woman to fly alone across the Atlantic Ocean?","Amelia Earhart",["Marie Curie","Sally Ride","Rosa Parks"],"She made the flight in 1932."],
+  ["What did Johannes Gutenberg invent around 1440?","a printing press",["a telescope","a steam engine","a clock"],"His printing press made books much faster and cheaper to make."],
+  ["In what year was the Declaration of Independence signed?","1776",["1492","1812","1865"],"July 4, 1776 — that's why the US celebrates on the 4th of July."],
+  ["Knights and castles are from which time in history?","the Middle Ages",["the Stone Age","the Space Age","the Ice Age"],"The Middle Ages lasted roughly from 500 to 1500."],
+ ],
+};
+const ITEMS=[
+ {id:'shirt_blue',type:'shirt',name:'Blue Shirt',v:'#3a86ff',price:0},
+ {id:'shirt_red',type:'shirt',name:'Red Shirt',v:'#ef476f',price:0},
+ {id:'shirt_green',type:'shirt',name:'Green Shirt',v:'#2ec27e',price:30},
+ {id:'shirt_purple',type:'shirt',name:'Purple Shirt',v:'#8f5cf7',price:30},
+ {id:'shirt_orange',type:'shirt',name:'Orange Shirt',v:'#ff8c42',price:30},
+ {id:'shirt_black',type:'shirt',name:'Night Shirt',v:'#2b2d42',price:60},
+ {id:'shirt_gold',type:'shirt',name:'Gold Shirt',v:'#ffc93c',price:150},
+ {id:'hat_cap',type:'hat',name:'Cap',v:'🧢',price:50},
+ {id:'hat_bow',type:'hat',name:'Bow',v:'🎀',price:60},
+ {id:'hat_sun',type:'hat',name:'Sun Hat',v:'👒',price:70},
+ {id:'hat_grad',type:'hat',name:'Graduate Cap',v:'🎓',price:90},
+ {id:'hat_top',type:'hat',name:'Top Hat',v:'🎩',price:120},
+ {id:'hat_crown',type:'hat',name:'Crown',v:'👑',price:300},
+ {id:'bag_blue',type:'bag',name:'Blue Backpack',v:'#3a86ff',price:40},
+ {id:'bag_red',type:'bag',name:'Red Backpack',v:'#ef476f',price:40},
+ {id:'bag_green',type:'bag',name:'Green Backpack',v:'#2ec27e',price:40},
+ {id:'bag_star',type:'bag',name:'Star Backpack',v:'#ffc93c',price:120},
+ {id:'bag_rainbow',type:'bag',name:'Rainbow Backpack',v:'rainbow',price:180},
+ {id:'bag_rocket',type:'bag',name:'Rocket Pack',v:'rocket',price:350},
+ {id:'pet_cat',type:'pet',name:'Kitty',v:'🐱',price:150},
+ {id:'pet_dog',type:'pet',name:'Puppy',v:'🐶',price:150},
+ {id:'pet_bunny',type:'pet',name:'Bunny',v:'🐰',price:180},
+ {id:'pet_turtle',type:'pet',name:'Turtle',v:'🐢',price:200},
+ {id:'pet_owl',type:'pet',name:'Owlet',v:'🦉',price:250},
+ {id:'pet_unicorn',type:'pet',name:'Unicorn',v:'🦄',price:450},
+ {id:'pet_dragon',type:'pet',name:'Dragon',v:'🐉',price:600},
+ {id:'dec_plant',type:'decor',name:'Plant',v:'🪴',price:40,slot:{x:12,y:2},label:'🪴 Water the plant',act:()=>toast('💧 The plant looks happy! Plants need water, light and air to grow.')},
+ {id:'dec_lamp',type:'decor',name:'Lamp',v:'💡',price:50,slot:{x:3,y:2},label:'💡 Switch the lamp',act:()=>{S.lampOff=!S.lampOff;sfx('click');toast(S.lampOff?'💡 Lamp off':'💡 Lamp on ✨')}},
+ {id:'dec_teddy',type:'decor',name:'Teddy Bear',v:'🧸',price:60,slot:{x:1,y:5},label:'🧸 Hug teddy',act:()=>toast('🤗 Teddy says you are doing great!')},
+ {id:'dec_tank',type:'decor',name:'Fish Tank',v:'🐠',price:120,slot:{x:1,y:7},label:'🐠 Feed the fish',act:()=>toast('🐟 Fish breathe with gills, which take oxygen from the water!')},
+ {id:'dec_couch',type:'decor',name:'Comfy Couch',v:'🛋️',price:120,slot:{x:3,y:7,w:2},label:'🛋️ Relax',act:()=>toast('😌 Ahh, so comfy!')},
+ {id:'dec_tv',type:'decor',name:'TV',v:'📺',price:150,slot:{x:12,y:4},label:'📺 Watch a show',act:()=>watchTV()},
+ {id:'dec_piano',type:'decor',name:'Piano',v:'🎹',price:200,slot:{x:10,y:7,w:2},label:'🎹 Play piano',act:()=>{sfx('piano');toast('🎶 Lovely music!')}},
+ {id:'dec_trophy',type:'decor',name:'Trophy',v:'🏆',price:250,slot:{x:12,y:7},label:'🏆 Admire trophy',act:()=>toast('🏆 Champion of Super Academy!')},
+];
+const item=id=>ITEMS.find(i=>i.id===id);
+const SKINS=['#ffdbb4','#f1c27d','#d9a066','#c68642','#8d5524','#5c3a21'];
+const HAIRS=['#2b1b0e','#6b3e1d','#d9a441','#c1440e','#1c1c1c','#bdbdbd','#ff5fa2','#4cc9f0'];
+const SUBS=['math','words','science','geo','history'];
+const sum=o=>Object.values(o).reduce((a,b)=>a+b,0);
+const QUESTS=[
+ {t:'Talk to Professor Hoot in the plaza',c:s=>s.talked.includes('owl'),r:20},
+ {t:'Visit your house',c:s=>s.visitedHouse,r:20},
+ {t:'Finish a lesson in the Math Tower',c:s=>s.lessons.math>=1,r:40},
+ {t:'Play Tag with Coach Tigo at the field',c:s=>s.stats.tagPlays>=1,r:30},
+ {t:'Get 5 answers right in the Word Library',c:s=>s.correct.words>=5,r:40},
+ {t:'Buy a backpack at the Gear Shop',c:s=>s.owned.some(i=>i.startsWith('bag_')),r:40},
+ {t:'Finish a lesson in the Science Lab',c:s=>s.lessons.science>=1,r:40},
+ {t:'Find all 10 stars in Star Hunt',c:s=>s.stats.starWins>=1,r:60},
+ {t:'Chat with 3 friends around campus',c:s=>s.talked.filter(x=>x!=='owl').length>=3,r:40},
+ {t:'Sleep in your bed at night',c:s=>s.stats.slept>=1,r:40},
+ {t:'Finish a lesson in Globe Hall',c:s=>s.lessons.geo>=1,r:40},
+ {t:'Finish the Flag Race',c:s=>s.stats.raceDone>=1,r:60},
+ {t:'Finish a lesson in the Time Museum',c:s=>s.lessons.history>=1,r:40},
+ {t:'Win a game of Tag',c:s=>s.stats.tagWins>=1,r:60},
+ {t:'Reach level 3',c:s=>s.level>=3,r:60},
+ {t:'Decorate your house',c:s=>s.owned.some(i=>i.startsWith('dec_')),r:50},
+ {t:'Get a perfect lesson (5 out of 5)',c:s=>s.perfect>=1,r:60},
+ {t:'Answer 25 questions correctly',c:s=>sum(s.correct)>=25,r:80},
+ {t:'Adopt a pet from the Gear Shop',c:s=>s.owned.some(i=>i.startsWith('pet_')),r:80},
+ {t:'Finish a lesson in every building',c:s=>SUBS.every(k=>s.lessons[k]>=1),r:100},
+ {t:'Reach Math level 4',c:s=>s.mathLvl>=4,r:100},
+ {t:'Reach level 5',c:s=>s.level>=5,r:120},
+ {t:'Get 5 perfect lessons',c:s=>s.perfect>=5,r:150},
+ {t:'Answer 100 questions correctly',c:s=>sum(s.correct)>=100,r:200},
+ {t:'Chat with every friend on campus',c:s=>NPCS.every(n=>s.talked.includes(n.id)),r:100},
+ {t:'Reach level 10',c:s=>s.level>=10,r:300},
+];
+
+// ================= State & accounts =================
+const KEY='superAcademy.';
+let S=null,ACCT=null;
+const MEM={};
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return k in MEM?MEM[k]:null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){MEM[k]=v}},del:k=>{try{localStorage.removeItem(k)}catch(e){delete MEM[k]}}};
+function fresh(name){return{name:name||'',look:{skin:SKINS[0],hair:HAIRS[0],shirt:'shirt_blue',hat:null,pet:null,bag:null},coins:50,xp:0,level:1,
+ correct:{math:0,words:0,science:0,geo:0,history:0},lessons:{math:0,words:0,science:0,geo:0,history:0},perfect:0,talked:[],
+ owned:['shirt_blue','shirt_red'],bought:0,done:[],mathLvl:1,seen:{},sound:true,pos:{x:21.5*T,y:19.5*T},scene:'world',time:480,visitedHouse:false,lampOff:false,
+ stats:{tagPlays:0,tagWins:0,starWins:0,raceDone:0,bestRace:0,slept:0,sleepDate:''}}}
+function accounts(){try{return JSON.parse(store.get(KEY+'accounts'))||{}}catch(e){return{}}}
+function saveAccounts(a){store.set(KEY+'accounts',JSON.stringify(a))}
+function loadSave(id){try{const d=JSON.parse(store.get(KEY+'save.'+id));if(d){const f=fresh();return Object.assign(f,d,{look:Object.assign(f.look,d.look),stats:Object.assign(f.stats,d.stats||{})})}}catch(e){}return null}
+function save(){if(S&&ACCT){S.pos={x:player.x,y:player.y};store.set(KEY+'save.'+ACCT,JSON.stringify(S))}}
+async function hashPw(pw,salt){const s=salt+':'+pw;try{if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}}catch(e){}
+ let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return 'f'+(h>>>0).toString(16)}
+const need=l=>100+(l-1)*50;
+const player={x:21.5*T,y:19.5*T,face:1,moving:false};
+let path=null,pending=null,marker=null,playing=false,modal=false,near=null,nearKey=null,ACT=null;
+const trail=[];
+
+// ================= Helpers =================
+const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(msg){const d=document.createElement('div');d.className='toast';d.textContent=msg;document.getElementById('toasts').appendChild(d);setTimeout(()=>d.remove(),3200)}
+let AC;
+function tone(f,d,type='sine',v=.08,delay=0){if(!S||!S.sound)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();const t=AC.currentTime+delay,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(AC.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function sfx(k){({right:()=>{tone(660,.12,'triangle');tone(990,.2,'triangle',.08,.1)},wrong:()=>tone(180,.3,'sawtooth',.05),
+ coin:()=>{tone(1200,.08,'square',.04);tone(1600,.12,'square',.04,.07)},click:()=>tone(500,.06,'triangle',.05),
+ level:()=>[523,659,784,1046].forEach((f,i)=>tone(f,.2,'triangle',.08,i*.1)),open:()=>tone(440,.1,'triangle',.05),
+ piano:()=>[523,523,784,784,880,880,784,698,698,659,659,587,587,523].forEach((f,i)=>tone(f,.35,'sine',.1,i*.28))})[k]?.()}
+function say(t){if(!('speechSynthesis' in window))return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t.replace(/×/g,' times ').replace(/÷/g,' divided by ').replace(/−/g,' minus ').replace(/___/g,' blank '));u.rate=.95;speechSynthesis.speak(u)}
+
+// ================= Questions =================
+function wrongNums(a){const s=new Set();let n=0;while(s.size<3&&n++<200){const v=a+pick([1,2,3,-1,-2,-3,10,-10,5,-5,4,-4]);if(v>=0&&v!==a)s.add(v)}return[...s]}
+function mk(q,a,w,e){const choices=shuffle([a,...w].map(String));return{q,choices,ans:choices.indexOf(String(a)),e}}
+const NAMES=['Mia','Leo','Ava','Sam','Zoe','Kai','Noah','Ruby','Omar','Lily'],THINGS=['apples','stickers','marbles','cookies','shells','books','pencils','acorns'];
+function mathQ(L){
+ const types=[null,['add'],['add','sub','word'],['add','sub','mul','word'],['mul','div','sub','word'],['mul','div','frac','word'],['frac','pct','ops','div','word']][Math.min(L,6)];
+ const ty=pick(types);let a,b,ans,q,e;
+ if(ty==='add'){const m=L<=1?10:L===2?50:100;a=R(1,m);b=R(1,m);ans=a+b;q=`${a} + ${b} = ?`;e=`${a} + ${b} = ${ans}.`}
+ else if(ty==='sub'){const m=L<=2?50:100;a=R(5,m);b=R(1,a);ans=a-b;q=`${a} − ${b} = ?`;e=`${a} − ${b} = ${ans}. Check: ${ans} + ${b} = ${a}.`}
+ else if(ty==='mul'){a=R(2,L<=3?5:12);b=R(2,L<=3?10:12);ans=a*b;q=`${a} × ${b} = ?`;e=`${a} groups of ${b} make ${ans}.`}
+ else if(ty==='div'){b=R(2,L<=4?10:12);ans=R(2,12);a=b*ans;q=`${a} ÷ ${b} = ?`;e=`${a} ÷ ${b} = ${ans}, because ${b} × ${ans} = ${a}.`}
+ else if(ty==='frac'){const d=pick([2,3,4,5,10]),n=d===2?1:R(1,d-1),k=R(2,12);a=d*k;ans=n*k;q=`What is ${n}/${d} of ${a}?`;e=`${a} ÷ ${d} = ${k}, then ${k} × ${n} = ${ans}.`}
+ else if(ty==='pct'){const p=pick([10,20,25,50]);const base=pick(p===25?[40,80,100,120,200,400]:p===20?[50,100,150,200,250]:[20,40,60,80,100,120,200,300,500]);ans=base*p/100;q=`What is ${p}% of ${base}?`;e=`${p}% means ${p} out of every 100. ${base} × ${p} ÷ 100 = ${ans}.`}
+ else if(ty==='ops'){a=R(2,9);b=R(2,9);const c=R(2,9);ans=a+b*c;q=`${a} + ${b} × ${c} = ?`;e=`Multiply first: ${b} × ${c} = ${b*c}, then add ${a} to get ${ans}.`;
+  const w=[(a+b)*c,...wrongNums(ans)].filter((v,i,arr)=>v!==ans&&arr.indexOf(v)===i).slice(0,3);return mk(q,ans,w,e)}
+ else{const n=pick(NAMES),t=pick(THINGS),k=R(0,L>=4?3:L>=3?2:1);
+  if(k===0){a=R(2,L<=2?20:60);b=R(2,L<=2?20:40);ans=a+b;q=`${n} has ${a} ${t} and finds ${b} more. How many ${t} does ${n} have now?`;e=`Finding more means adding: ${a} + ${b} = ${ans}.`}
+  else if(k===1){a=R(10,L<=2?30:90);b=R(1,a-1);ans=a-b;q=`${n} has ${a} ${t} and gives away ${b}. How many are left?`;e=`Giving away means subtracting: ${a} − ${b} = ${ans}.`}
+  else if(k===2){a=R(2,9);b=R(2,9);ans=a*b;q=`There are ${a} bags with ${b} ${t} in each. How many ${t} in all?`;e=`${a} groups of ${b}: ${a} × ${b} = ${ans}.`}
+  else{b=R(2,8);ans=R(2,9);a=b*ans;q=`${a} ${t} are shared equally by ${b} friends. How many does each friend get?`;e=`Sharing equally means dividing: ${a} ÷ ${b} = ${ans}.`}}
+ return mk(q,ans,wrongNums(ans),e)
+}
+function makeQs(sub){
+ if(sub==='math'){const out=[],seenQ=new Set();while(out.length<5){const q=mathQ(S.mathLvl);if(!seenQ.has(q.q)){seenQ.add(q.q);out.push(q)}}return out}
+ const bank=BANK[sub];const idx=bank.map((_,i)=>i).sort((a,b)=>((S.seen[sub+a]||0)-(S.seen[sub+b]||0))||Math.random()-.5).slice(0,5);
+ return shuffle(idx).map(i=>{S.seen[sub+i]=(S.seen[sub+i]||0)+1;const[q,a,w,e]=bank[i];return mk(q,a,w,e)})
+}
+
+// ================= Progress =================
+function addCoins(n){S.coins=Math.max(0,S.coins+n);hud()}
+function addXP(n){S.xp+=n;while(S.xp>=need(S.level)){S.xp-=need(S.level);S.level++;sfx('level');toast(`⭐ Level up! You are now level ${S.level}!`);confetti()}hud()}
+function checkQuests(){QUESTS.forEach((q,i)=>{if(!S.done.includes(i)&&q.c(S)){S.done.push(i);addCoins(q.r);sfx('coin');toast(`✅ Quest done: ${q.t}  +${q.r} 🪙`)}});renderQuests();save()}
+function activeQuests(){return QUESTS.map((q,i)=>({...q,i})).filter(q=>!S.done.includes(q.i)).slice(0,3)}
+function fmtTime(m){m=Math.floor(m)%1440;const h=Math.floor(m/60),mm=m%60;return `${h%12||12}:${String(mm).padStart(2,'0')} ${h<12?'AM':'PM'}`}
+function isNight(){const h=S.time/60;return h>=19||h<6}
+function lightLevel(){if(!S)return 0;const h=S.time/60,N=.62;if(h>=7&&h<18)return 0;if(h>=18&&h<20)return (h-18)/2*N;if(h>=20||h<5)return N;return (7-h)/2*N}
+let lastMin=-1;
+function clockTick(){const m=Math.floor(S.time/10);if(m!==lastMin){lastMin=m;hClock.textContent=(isNight()?'🌙 ':'☀️ ')+fmtTime(S.time)}}
+function hud(){if(!S)return;hName.textContent=S.name;hLvl.textContent=S.level;hCoins.textContent=S.coins;hXp.style.width=(S.xp/need(S.level)*100)+'%';sndBtn.textContent=S.sound?'🔊':'🔇';lastMin=-1;clockTick()}
+function renderQuests(){const a=activeQuests();questPanel.innerHTML=`<h4>📜 Quests <span class="small">(${S.done.length}/${QUESTS.length} done)</span></h4>`+(a.length?a.map(q=>`<div class="qrow"><span>⬜</span><span>${esc(q.t)}</span><b>+${q.r}🪙</b></div>`).join(''):`<div class="qrow">🏆 You finished every quest. Amazing!</div>`)}
+function toggleQuests(){questPanel.classList.toggle('hide');sfx('click')}
+function toggleSound(){S.sound=!S.sound;hud();save()}
+const parts=[];
+function confetti(){for(let i=0;i<40;i++)parts.push({x:player.x,y:player.y-20,vx:(Math.random()-.5)*300,vy:-Math.random()*300-100,c:pick(['#ffc93c','#ef476f','#4cc9f0','#2ecc71','#8f5cf7']),l:1.2})}
+function fadeOut(cb){fade.classList.add('on');setTimeout(()=>{cb();setTimeout(()=>fade.classList.remove('on'),300)},700)}
+
+// ================= Modals =================
+function showModal(html){card.innerHTML=html;ov.classList.remove('hide');modal=true;for(const k in keys)keys[k]=false;action.classList.add('hide');nearKey=null}
+function closeModal(){ov.classList.add('hide');modal=false;if('speechSynthesis' in window)speechSynthesis.cancel();save()}
+const head=(title,color,closable=true)=>`<div class="mhead" style="background:${color}"><span>${title}</span>${closable?'<button class="x" onclick="closeModal()">✕</button>':''}</div>`;
+
+let L=null;
+function openLesson(b){
+ const sub=b.id;sfx('open');
+ const tip=sub==='math'?TIPS.math[Math.min(S.mathLvl,6)-1]:pick(TIPS[sub]);
+ L={b,sub,qs:makeQs(sub),i:0,right:0,coins:0,res:[]};
+ showModal(head(`${b.emoji} ${b.name}`,b.wall)+`<div class="body">
+  <div class="small" style="margin-bottom:8px">${SUBJ[sub].name}${sub==='math'?` • Math level ${S.mathLvl}`:''}</div>
+  <div class="learn"><h3>📖 Learn first</h3><div id="tipText">${esc(tip)}</div><button class="ghost" onclick="say(tipText.textContent)">🔈 Read to me</button></div>
+  <button class="big" onclick="showQ()">Start the quiz ▶</button></div>`)
+}
+function showQ(){
+ const q=L.qs[L.i];L.answered=false;
+ card.innerHTML=head(`${L.b.emoji} ${L.b.name}`,L.b.wall)+`<div class="body">
+  <div class="dots">${L.qs.map((_,i)=>`<i class="${L.res[i]===true?'ok':L.res[i]===false?'no':i===L.i?'cur':''}"></i>`).join('')}</div>
+  <div class="small">Question ${L.i+1} of ${L.qs.length}</div>
+  <div class="qtext"><span id="qt">${esc(q.q)}</span><button title="Read aloud" onclick="say(qt.textContent)">🔈</button></div>
+  <div class="choices">${q.choices.map((c,i)=>`<button class="choice" onclick="answer(${i})">${esc(c)}</button>`).join('')}</div>
+  <div id="after"></div></div>`
+}
+function answer(k){
+ if(L.answered)return;L.answered=true;const q=L.qs[L.i],ok=k===q.ans,btns=card.querySelectorAll('.choice');
+ btns.forEach((b,i)=>{b.disabled=true;if(i===q.ans)b.classList.add('right');else if(i===k)b.classList.add('wrong')});
+ L.res[L.i]=ok;
+ if(ok){L.right++;S.correct[L.sub]++;L.coins+=10;addCoins(10);addXP(15);sfx('right')}else sfx('wrong');
+ const dots=card.querySelectorAll('.dots i');dots[L.i].className=ok?'ok':'no';
+ after.innerHTML=`<div class="explain ${ok?'ok':'no'}"><b>${ok?pick(['🎉 Correct!','🌟 Great job!','✅ You got it!','🚀 Awesome!']):'💡 Not quite — the answer is “'+esc(q.choices[q.ans])+'”.'}</b><br>${esc(q.e)}</div>
+  <button class="big ${L.i<L.qs.length-1?'alt':''}" onclick="nextQ()">${L.i<L.qs.length-1?'Next question ▶':'See my results ▶'}</button>`;
+ save()
+}
+function nextQ(){L.i++;if(L.i<L.qs.length)showQ();else finishLesson()}
+function finishLesson(){
+ const r=L.right,n=L.qs.length;S.lessons[L.sub]++;let bonus=20,extra='';
+ if(r===n){S.perfect++;bonus+=30;extra='<div>🏅 Perfect score bonus!</div>'}
+ addCoins(bonus);addXP(25);
+ if(L.sub==='math'){if(r>=4&&S.mathLvl<6){S.mathLvl++;extra+=`<div>📈 Math level up! Now level ${S.mathLvl} — harder problems unlocked.</div>`}else if(r<=1&&S.mathLvl>1){S.mathLvl--;extra+=`<div>🙂 Let's practice a bit easier ones next time.</div>`}}
+ const msg=r===n?'Perfect! You are a superstar!':r>=4?'Fantastic work!':r>=2?'Nice effort — keep practicing!':'Every try makes your brain stronger!';
+ card.innerHTML=head(`${L.b.emoji} ${L.b.name}`,L.b.wall)+`<div class="body result">
+  <div class="stars">${'⭐'.repeat(r)}${'☆'.repeat(n-r)}</div>
+  <h2 style="margin:4px 0">${r} out of ${n} correct</h2><div>${msg}</div>
+  <p>🪙 +${L.coins+bonus} coins &nbsp; ✨ +${r*15+25} XP</p>${extra}
+  <button class="big" onclick="openLesson(L.b)">Play again 🔁</button>
+  <button class="big alt" onclick="closeModal()">Back outside 🌳</button></div>`;
+ sfx('coin');checkQuests()
+}
+
+// ================= Shop & wardrobe =================
+let shopTab='hat';
+const TABS=[['hat','🎩 Hats'],['bag','🎒 Backpacks'],['pet','🐾 Pets'],['shirt','👕 Shirts'],['decor','🛋️ Home']];
+function itemIcon(it){return it.type==='shirt'?`<div class="sw" style="background:${it.v}"></div>`:it.type==='bag'?`<div class="em"><canvas class="bagpv" data-id="${it.id}" width="96" height="96" style="width:48px;height:48px"></canvas></div>`:`<div class="em">${it.v}</div>`}
+function drawBagIcons(){document.querySelectorAll('canvas.bagpv').forEach(c=>{const x=c.getContext('2d');x.clearRect(0,0,96,96);x.save();x.translate(48,46);x.scale(3.4,3.4);drawBag(x,0,0,item(c.dataset.id).v,0,false,0);x.restore()})}
+function openShop(){sfx('open');renderShop()}
+function renderShop(){
+ const list=ITEMS.filter(i=>i.type===shopTab);
+ showModal(head('🛍️ Gear Shop','#ff8fb1')+`<div class="body">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px"><b>Spend coins you earned by learning!</b><span class="pill">🪙 ${S.coins}</span></div>
+  <div class="tabs">${TABS.map(([k,l])=>`<button class="${shopTab===k?'on':''}" onclick="shopTab='${k}';renderShop()">${l}</button>`).join('')}</div>
+  ${shopTab==='decor'?'<p class="small">Furniture goes straight into your house. Some of it does fun things!</p>':''}
+  <div class="grid">${list.map(it=>{const own=S.owned.includes(it.id),on=S.look[it.type]===it.id;
+   return `<div class="item">${itemIcon(it)}<div><b>${it.name}</b></div>
+   ${own?(it.type==='decor'?`<button class="on" disabled>✓ In your house</button>`:`<button class="${on?'on':''}" onclick="equip('${it.id}')">${on?'✓ Wearing':'Use'}</button>`):`<button class="buy" ${S.coins<it.price?'disabled':''} onclick="buy('${it.id}')">🪙 ${it.price}</button>`}</div>`}).join('')}</div></div>`);
+ drawBagIcons()
+}
+function buy(id){const it=item(id);if(S.owned.includes(id)||S.coins<it.price)return;addCoins(-it.price);S.owned.push(id);S.bought++;if(it.type!=='decor')S.look[it.type]=id;sfx('coin');toast(it.type==='decor'?`🏠 The ${it.name} is now in your house!`:`🎉 You got the ${it.name}!`);checkQuests();renderShop()}
+function equip(id){const it=item(id);S.look[it.type]=(S.look[it.type]===id&&it.type!=='shirt')?null:id;sfx('click');save();if(document.querySelector('.tabs'))renderShop();else openWardrobe()}
+function openWardrobe(){
+ sfx('open');
+ const owned=t=>ITEMS.filter(i=>i.type===t&&S.owned.includes(i.id));
+ const row=t=>owned(t).length?owned(t).map(it=>{const on=S.look[it.type]===it.id;return `<div class="item">${itemIcon(it)}<b>${it.name}</b><button class="${on?'on':''}" onclick="equip('${it.id}')">${on?'✓ On':'Use'}</button></div>`}).join(''):`<div class="small">None yet — visit the Gear Shop!</div>`;
+ showModal(head('👕 Wardrobe','#9c6644')+`<div class="body">
+  <div style="display:flex;gap:14px;align-items:center"><canvas id="pv" width="240" height="240" style="width:120px;height:120px;background:#dff3d8;border-radius:18px"></canvas>
+  <div style="flex:1"><b style="font-size:22px">${esc(S.name)}</b><div class="small">Tap an item to wear it. Tap again to take it off.</div></div></div>
+  <label class="lb">Skin</label><div class="swatches">${SKINS.map(c=>`<button style="background:${c}" class="${S.look.skin===c?'on':''}" onclick="S.look.skin='${c}';openWardrobe()"></button>`).join('')}</div>
+  <label class="lb">Hair</label><div class="swatches">${HAIRS.map(c=>`<button style="background:${c}" class="${S.look.hair===c?'on':''}" onclick="S.look.hair='${c}';openWardrobe()"></button>`).join('')}</div>
+  <label class="lb">👕 Shirts</label><div class="grid">${row('shirt')}</div>
+  <label class="lb">🎒 Backpacks</label><div class="grid">${row('bag')}</div>
+  <label class="lb">🎩 Hats</label><div class="grid">${row('hat')}</div>
+  <label class="lb">🐾 Pets</label><div class="grid">${row('pet')}</div></div>`);
+ drawPreview(document.getElementById('pv'),S.look);drawBagIcons()
+}
+function drawPreview(c,look){const x=c.getContext('2d');x.clearRect(0,0,240,240);x.save();x.translate(120,140);x.scale(4.4,4.4);drawAvatar(x,0,0,look,0,false,1);x.restore()}
+
+function openReport(){
+ sfx('open');const tot=sum(S.correct),st=S.stats;
+ showModal(head('📊 Report Card','#2b2d42')+`<div class="body">
+  <div class="stat"><span class="em">🎓</span><div class="grow"><b>${esc(S.name)}</b><div class="small">Level ${S.level} • ${S.xp}/${need(S.level)} XP • 🪙 ${S.coins}</div></div><div><b>${tot}</b><div class="small">correct</div></div></div>
+  ${SUBS.map(k=>`<div class="stat"><span class="em">${SUBJ[k].emoji}</span><div class="grow"><b>${SUBJ[k].name}</b>${k==='math'?` <span class="small">(level ${S.mathLvl})</span>`:''}<div class="small">${S.lessons[k]} lessons • ${S.correct[k]} correct</div></div><div>${'⭐'.repeat(Math.min(5,S.lessons[k]))||'<span class="small">not started</span>'}</div></div>`).join('')}
+  <div class="stat"><span class="em">🏅</span><div class="grow"><b>Perfect lessons</b></div><b>${S.perfect}</b></div>
+  <div class="stat"><span class="em">🎮</span><div class="grow"><b>Games</b><div class="small">Tag wins: ${st.tagWins} • Star Hunts: ${st.starWins} • Best race: ${st.bestRace?st.bestRace.toFixed(1)+'s':'—'}</div></div></div>
+  <div class="stat"><span class="em">📜</span><div class="grow"><b>Quests finished</b></div><b>${S.done.length}/${QUESTS.length}</b></div>
+  <button class="ghost" style="margin-top:12px" onclick="resetProgress()">Start over</button>
+  <button class="ghost danger" style="margin-top:12px" onclick="deleteAccount()">Delete my account</button></div>`)
+}
+function resetProgress(){if(!confirm('Start over? Your coins, items and progress will be erased (your account stays).'))return;S=fresh(S.name);setScene('world');player.x=S.pos.x;player.y=S.pos.y;ACT=null;actBar.classList.add('hide');save();hud();renderQuests();closeModal();toast('🌱 Fresh start!')}
+function deleteAccount(){if(!confirm(`Delete the account "${S.name}" from this device? This can't be undone.`))return;const a=accounts();delete a[ACCT];saveAccounts(a);store.del(KEY+'save.'+ACCT);S=null;ACCT=null;closeModal();signOut(true)}
+
+function talk(n){
+ if(!S.talked.includes(n.id))S.talked.push(n.id);
+ if(n.id==='coach'){openActivities();checkQuests();return}
+ sfx('open');let txt;
+ if(n.id==='owl'){const a=activeQuests();
+  txt=`Hoo-hoo! Welcome to Super Academy, <b>${esc(S.name)}</b>! Walk into any building to learn something new. Every right answer earns coins 🪙 and XP ✨. Visit your house 🏠, and play games with Coach Tigo 🐯 at the field!<br><br><b>Your quests:</b><ul style="margin:6px 0;padding-left:20px">${a.map(q=>`<li>${esc(q.t)} <b>(+${q.r}🪙)</b></li>`).join('')||'<li>You did them all! 🏆</li>'}</ul>`}
+ else txt=`<b>Did you know?</b> ${esc(pick(n.facts))}`;
+ showModal(head(`${n.emoji} ${n.name}`,'#2b59c3')+`<div class="body"><div class="npcface">${n.emoji}</div><div class="speech" id="sp">${txt}</div>
+  <button class="ghost" onclick="say(sp.textContent)">🔈 Read to me</button><button class="big" onclick="closeModal()">Thanks! 👋</button></div>`);
+ checkQuests()
+}
+
+// ================= House =================
+function enterHouse(){if(ACT)quitAct();setScene('house');player.x=7.5*T;player.y=8.5*T;path=null;pending=null;marker=null;trail.length=0;S.visitedHouse=true;sfx('open');toast('🏠 Welcome home!');checkQuests()}
+function exitHouse(){const b=BUILDINGS.find(b=>b.id==='home');setScene('world');player.x=(b.dx+.5)*T;player.y=(b.dy+1.6)*T;path=null;pending=null;marker=null;trail.length=0;nearKey=null;save()}
+function sleep(){const night=isNight();fadeOut(()=>{
+ if(night){S.time=7*60;S.stats.slept++;const today=new Date().toDateString();if(S.stats.sleepDate!==today){S.stats.sleepDate=today;addXP(20);toast('☀️ Good morning! You slept well. +20 XP')}else toast('☀️ Good morning!')}
+ else{S.time=19*60;toast('🌙 You napped until evening. Time for bed soon!')}
+ hud();checkQuests()})}
+function readBook(){const k=pick(SUBS);sfx('open');showModal(head('📖 Reading time','#8d5b45')+`<div class="body"><div class="small">From a ${SUBJ[k].name} book</div><div class="learn" id="bk">${esc(pick(TIPS[k]))}</div><button class="ghost" onclick="say(bk.textContent)">🔈 Read to me</button><button class="big" onclick="readBook()">Read another page 📖</button><button class="big alt" onclick="closeModal()">Close the book</button></div>`)}
+function watchTV(){const n=pick(NPCS.filter(n=>n.facts));sfx('open');showModal(head('📺 Fun Facts TV','#2b2d42')+`<div class="body"><div class="npcface">${n.emoji}</div><div class="speech" id="tv"><b>${esc(n.name)}'s show:</b> ${esc(pick(n.facts))}</div><button class="ghost" onclick="say(tv.textContent)">🔈 Read to me</button><button class="big" onclick="watchTV()">Next show ▶</button><button class="big alt" onclick="closeModal()">Turn off</button></div>`)}
+
+// ================= Activities =================
+const actCard=(k,t,d,s)=>`<div class="stat"><div class="grow"><b style="font-size:18px">${t}</b><div class="small">${d}</div><div class="small">${s}</div></div><button class="big" style="width:auto;margin:0;padding:10px 18px;font-size:17px" onclick="startAct('${k}')">Play ▶</button></div>`;
+function openActivities(){
+ sfx('open');const st=S.stats;
+ showModal(head('🐯 Coach Tigo','#e76f51')+`<div class="body"><div class="npcface">🐯</div><div class="speech">Ready to play, ${esc(S.name)}? Moving your body helps your brain learn too! 💪</div>
+ <div style="margin-top:12px">
+  ${actCard('tag','🏃 Tag','You are IT! Tag all 4 runners on the play field in 45 seconds.',`Wins: ${st.tagWins}`)}
+  ${actCard('stars','⭐ Star Hunt','Find 10 stars hidden around campus in 60 seconds. Follow the arrow!',`Perfect hunts: ${st.starWins}`)}
+  ${actCard('race','🚩 Flag Race','Run to all 6 flags in order around campus. Beat your best time!',`Best time: ${st.bestRace?st.bestRace.toFixed(1)+'s':'—'}`)}
+ </div></div>`)
+}
+function spawnStars(n){const out=[],px=Math.floor(player.x/T),py=Math.floor(player.y/T);let tries=0;
+ while(out.length<n&&tries++<3000){const x=px+R(-13,13),y=py+R(-10,10);if(x<2||y<2||x>=WW-2||y>=WH-2)continue;const v=WMAP[y*WW+x];
+  if(solid(v)||v===D||Math.hypot(x-px,y-py)<3||out.some(o=>Math.abs(o.tx-x)+Math.abs(o.ty-y)<3))continue;if(!bfs(px,py,x,y))continue;
+  out.push({tx:x,ty:y,x:(x+.5)*T,y:(y+.5)*T,done:false})}return out}
+function startAct(k){
+ closeModal();if(S.scene!=='world')exitHouse();const F=FIELD;path=null;pending=null;marker=null;
+ if(k==='tag'){S.stats.tagPlays++;player.x=(F.x+.6)*T;player.y=(F.y+F.h/2)*T;
+  ACT={type:'tag',t:45,runners:['Mia','Leo','Ava','Kai'].map((n,i)=>({name:n,emoji:['👧','👦','🧒','🧑'][i],x:(F.x+4+i*1.6)*T,y:(F.y+1.5+(i%2)*5)*T,a:Math.random()*6.28,face:1,tagged:false})),caught:0};
+  toast('🏃 You are IT! Tag everyone!')}
+ else if(k==='stars'){ACT={type:'stars',t:60,items:spawnStars(10),got:0};toast('⭐ Find the stars! Follow the orange arrow.')}
+ else{ACT={type:'race',t:0,limit:60,items:RACE_FLAGS.map((f,i)=>({x:(f[0]+.5)*T,y:(f[1]+.5)*T,n:i+1,done:false})),got:0};toast('🚩 Run to flag 1!')}
+ sfx('level');actBar.classList.remove('hide');updateActBar();checkQuests()
+}
+function updateActBar(){const A=ACT;if(!A)return;actTxt.textContent=A.type==='tag'?`🏃 Tag! ${A.caught}/4 tagged • ⏱️ ${Math.ceil(A.t)}s`:A.type==='stars'?`⭐ ${A.got}/${A.items.length} stars • ⏱️ ${Math.ceil(A.t)}s`:`🚩 Flag ${Math.min(A.got+1,6)}/6 • ⏱️ ${A.t.toFixed(1)}s`}
+function updateAct(dt){
+ const A=ACT;if(A.type==='race')A.t+=dt;else A.t-=dt;
+ if(A.type==='tag'){
+  const F=FIELD,x0=F.x*T+16,x1=(F.x+F.w)*T-16,y0=F.y*T+16,y1=(F.y+F.h)*T-16;
+  for(const r of A.runners){if(r.tagged)continue;
+   const d=Math.hypot(r.x-player.x,r.y-player.y);
+   if(d<30){r.tagged=true;A.caught++;sfx('coin');toast(`🙌 You tagged ${r.name}!`);continue}
+   const scared=d<230,sp=scared?150:60;let best=r.a,bs=-1e9;
+   for(let k=0;k<16;k++){const a=k/16*Math.PI*2,nx=r.x+Math.cos(a)*50,ny=r.y+Math.sin(a)*50;
+    let s=(scared?Math.hypot(nx-player.x,ny-player.y):0)+Math.cos(a-r.a)*(scared?25:40);
+    const m=Math.min(nx-x0,x1-nx,ny-y0,y1-ny);if(m<0)s-=1000;else if(m<40)s-=(40-m)*2;
+    if(s>bs){bs=s;best=a}}
+   r.a=best+(scared?0:(Math.random()-.5)*dt*4);
+   r.x=Math.max(x0,Math.min(x1,r.x+Math.cos(r.a)*sp*dt));r.y=Math.max(y0,Math.min(y1,r.y+Math.sin(r.a)*sp*dt));
+   if(Math.abs(Math.cos(r.a))>.2)r.face=Math.sign(Math.cos(r.a))}
+  if(A.caught>=4)return finishAct(true);if(A.t<=0)return finishAct(false)}
+ else if(A.type==='stars'){
+  for(const s of A.items)if(!s.done&&Math.hypot(s.x-player.x,s.y-player.y)<32){s.done=true;A.got++;addCoins(5);sfx('coin')}
+  if(A.got>=A.items.length)return finishAct(true);if(A.t<=0)return finishAct(false)}
+ else{const f=A.items[A.got];
+  if(f&&Math.hypot(f.x-player.x,f.y-player.y)<36){f.done=true;A.got++;sfx('coin');if(A.got<6)toast(`🚩 Flag ${A.got}! Now run to flag ${A.got+1}`)}
+  if(A.got>=6)return finishAct(true);if(A.t>=A.limit)return finishAct(false)}
+ updateActBar()
+}
+function finishAct(win){
+ const A=ACT;ACT=null;actBar.classList.add('hide');let msg,coins=0,xp=0;
+ if(A.type==='tag'){coins=A.caught*10+(win?40:0);xp=win?40:A.caught*8;if(win)S.stats.tagWins++;msg=win?`You tagged everyone with ${Math.ceil(A.t)} seconds left!`:`Time's up! You tagged ${A.caught} of 4.`}
+ else if(A.type==='stars'){coins=win?30:0;xp=win?40:A.got*4;if(win)S.stats.starWins++;msg=win?'You found every star!':`Time's up! You found ${A.got} of ${A.items.length} stars.`}
+ else if(win){S.stats.raceDone++;const best=!S.stats.bestRace||A.t<S.stats.bestRace;if(best)S.stats.bestRace=A.t;coins=50+(best?20:0);xp=40;msg=`Finished in ${A.t.toFixed(1)} seconds!${best?' 🥇 New best time!':''}`}
+ else{coins=A.got*5;xp=A.got*4;msg=`Out of time! You reached ${A.got} of 6 flags.`}
+ if(coins)addCoins(coins);if(xp)addXP(xp);sfx(win?'level':'click');
+ showModal(head('🐯 Coach Tigo','#e76f51')+`<div class="body result"><div class="stars">${win?'🏆':'💪'}</div><h2 style="margin:4px 0">${msg}</h2>${A.type==='stars'?`<p class="small">You also got 🪙 5 for each star you found.</p>`:''}<p>🪙 +${coins} coins &nbsp; ✨ +${xp} XP</p>
+  <button class="big" onclick="startAct('${A.type}')">Play again 🔁</button><button class="big alt" onclick="closeModal()">Done 👍</button></div>`);
+ checkQuests()
+}
+function quitAct(){if(!ACT)return;ACT=null;actBar.classList.add('hide');toast('Game stopped.')}
+
+// ================= Sign in & accounts =================
+let authTab='in',draft=null;
+function startScreen(){
+ playing=false;setScene('world');
+ const names=Object.values(accounts());if(!names.length)authTab='new';
+ const last=store.get(KEY+'last')||'',lastOk=names.some(a=>a.name===last);
+ showModal(`<div class="body" style="padding-top:18px;background:linear-gradient(#7fd3ff,#bdeaff);border-radius:18px 18px 0 0;padding-bottom:16px">
+  <h1 class="title">🚀 Super Academy</h1><p style="text-align:center;font-weight:700;margin:6px 0 0">Explore a magical campus! Learn math, words, science, geography &amp; history. Play games, dress up, decorate your house and adopt pets.</p></div>
+  <div class="body"><div class="tabs">
+   <button class="${authTab==='in'?'on':''}" onclick="authTab='in';startScreen()">🔑 Sign in</button>
+   <button class="${authTab==='new'?'on':''}" onclick="authTab='new';startScreen()">✨ Create account</button></div>
+  ${authTab==='in'?`${names.length?`<label class="lb">Who's playing?</label><div class="accts">${names.map(a=>`<button class="acct" data-n="${esc(a.name)}" onclick="un.value=this.dataset.n;pw.focus()">${esc(a.icon||'🎓')} ${esc(a.name)}</button>`).join('')}</div>`:''}
+   <label class="lb">Username</label><input type="text" id="un" maxlength="14" autocomplete="username" value="${lastOk?esc(last):''}">
+   <label class="lb">Password</label><input type="password" id="pw" maxlength="30" autocomplete="current-password" onkeydown="if(event.key==='Enter')signIn()">
+   <button class="big" onclick="signIn()">Sign in ▶</button>`
+  :`<label class="lb">Pick a username</label><input type="text" id="un" maxlength="14" placeholder="3–14 letters or numbers" autocomplete="username">
+   <label class="lb">Make a password</label><input type="password" id="pw" maxlength="30" placeholder="At least 4 characters" autocomplete="new-password">
+   <label class="lb">Type it again</label><input type="password" id="pw2" maxlength="30" autocomplete="new-password" onkeydown="if(event.key==='Enter')signUp()">
+   <p class="small">🔒 Accounts are saved on this device. Ask a grown-up to help you remember your password.</p>
+   <button class="big" onclick="signUp()">Next: make my character ▶</button>`}
+  <div id="authErr" class="err"></div></div>`);
+ setTimeout(()=>{const f=document.getElementById(authTab==='in'&&lastOk?'pw':'un');if(f)f.focus()},60)
+}
+async function signIn(){
+ const n=un.value.trim(),p=pw.value,a=accounts()[n.toLowerCase()];
+ if(!n||!p){authErr.textContent='Type your username and password.';return}
+ if(!a||await hashPw(p,a.salt)!==a.hash){authErr.textContent='Hmm, that username or password is not right. Try again!';sfx('wrong');pw.value='';return}
+ ACCT=n.toLowerCase();store.set(KEY+'last',a.name);
+ const s=loadSave(ACCT);if(!s){draft=fresh(a.name);showCreator();return}
+ begin(s);toast(`👋 Welcome back, ${s.name}!`)
+}
+async function signUp(){
+ const n=un.value.trim(),p=pw.value,p2=pw2.value,accs=accounts();
+ if(!/^[A-Za-z0-9 ]{3,14}$/.test(n)){authErr.textContent='Usernames need 3–14 letters or numbers.';return}
+ if(accs[n.toLowerCase()]){authErr.textContent='That username is already taken. Try another!';return}
+ if(p.length<4){authErr.textContent='Passwords need at least 4 characters.';return}
+ if(p!==p2){authErr.textContent="The two passwords don't match.";return}
+ const salt=Math.random().toString(36).slice(2,10);
+ accs[n.toLowerCase()]={name:n,salt,hash:await hashPw(p,salt),created:Date.now()};saveAccounts(accs);
+ ACCT=n.toLowerCase();store.set(KEY+'last',n);draft=fresh(n);showCreator()
+}
+function showCreator(){
+ showModal(head(`🎨 Make your character, ${esc(draft.name)}!`,'#2b59c3',false)+`<div class="body">
+  <div style="display:flex;justify-content:center"><canvas id="pv" width="240" height="240" style="width:120px;height:120px;background:#dff3d8;border-radius:18px"></canvas></div>
+  <label class="lb">Skin</label><div class="swatches">${SKINS.map(c=>`<button style="background:${c}" class="${draft.look.skin===c?'on':''}" onclick="draft.look.skin='${c}';showCreator()"></button>`).join('')}</div>
+  <label class="lb">Hair</label><div class="swatches">${HAIRS.map(c=>`<button style="background:${c}" class="${draft.look.hair===c?'on':''}" onclick="draft.look.hair='${c}';showCreator()"></button>`).join('')}</div>
+  <label class="lb">Shirt</label><div class="swatches">${['shirt_blue','shirt_red'].map(id=>`<button style="background:${item(id).v}" class="${draft.look.shirt===id?'on':''}" onclick="draft.look.shirt='${id}';showCreator()"></button>`).join('')}</div>
+  <button class="big" onclick="newGame()">Start my adventure! 🚀</button></div>`);
+ drawPreview(pv,draft.look)
+}
+function newGame(){begin(draft);toast('👋 Go talk to Professor Hoot 🦉 in the plaza!')}
+function begin(s){
+ S=s;setScene(S.scene||'world');player.x=S.pos.x;player.y=S.pos.y;path=null;pending=null;marker=null;ACT=null;trail.length=0;nearKey=null;playing=true;closeModal();
+ document.getElementById('hud').classList.remove('hide');help.classList.remove('hide');if(innerWidth>600)questPanel.classList.remove('hide');hud();renderQuests();save()
+}
+function signOut(skipSave){
+ if(!skipSave)save();playing=false;ACT=null;S=null;ACCT=null;authTab='in';path=null;pending=null;marker=null;nearKey=null;
+ ['hud','questPanel','help','action','actBar'].forEach(id=>document.getElementById(id).classList.add('hide'));
+ startScreen()
+}
+
+// ================= Input & movement =================
+const keys={};
+const KM={ArrowLeft:'l',a:'l',A:'l',ArrowRight:'r',d:'r',D:'r',ArrowUp:'u',w:'u',W:'u',ArrowDown:'dn',s:'dn',S:'dn'};
+addEventListener('keydown',e=>{if(modal||!playing)return;if(KM[e.key]){keys[KM[e.key]]=true;e.preventDefault()}if(e.key==='e'||e.key==='E'||e.key==='Enter'||e.key===' '){interact();e.preventDefault()}});
+addEventListener('keyup',e=>{if(KM[e.key])keys[KM[e.key]]=false});
+addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
+const DIRS=[[1,0],[-1,0],[0,1],[0,-1]];
+function bfs(sx,sy,gx,gy){const prev=new Int32Array(MW*MH).fill(-1),s=sy*MW+sx,g=gy*MW+gx,q=[s];prev[s]=s;let h=0;
+ while(h<q.length){const c=q[h++];if(c===g)break;const cx=c%MW,cy=(c/MW)|0;for(const[dx,dy]of DIRS){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=MW||ny>=MH)continue;const ni=ny*MW+nx;if(prev[ni]!==-1||solid(map[ni]))continue;prev[ni]=c;q.push(ni)}}
+ if(prev[g]===-1)return null;const out=[];let c=g;while(c!==s){out.push({x:c%MW,y:(c/MW)|0});c=prev[c]}out.push({x:sx,y:sy});return out.reverse()}
+function goTo(tx,ty,then){
+ if(solid(at(tx,ty))){let best=null,bd=1e9;for(let j=-3;j<=3;j++)for(let i=-3;i<=3;i++){const x=tx+i,y=ty+j;if(x<0||y<0||x>=MW||y>=MH)continue;if(!solid(at(x,y))){const d=Math.hypot(i,j)+Math.hypot(x-player.x/T,y-player.y/T)*.01;if(d<bd){bd=d;best={x,y}}}}if(!best)return;tx=best.x;ty=best.y}
+ const p=bfs(Math.floor(player.x/T),Math.floor(player.y/T),tx,ty);if(!p)return;path=p;pending=then;marker={x:(tx+.5)*T,y:(ty+.5)*T}
+}
+const cv=document.getElementById('c');
+cv.addEventListener('pointerdown',e=>{
+ if(!playing||modal)return;const z=zoom(),wx=e.clientX/z+cam.x,wy=e.clientY/z+cam.y,tx=Math.floor(wx/T),ty=Math.floor(wy/T);
+ if(S.scene==='house'){
+  if(tx===7&&ty>=HH-2){goTo(7,HH-1,null);return}
+  const o=houseObjects().find(o=>tx>=o.x&&tx<o.x+o.w&&ty>=o.y-(o.y===2?1:0)&&ty<o.y+o.h);
+  if(o){goTo(o.x,o.y+o.h,o.act);return}
+  goTo(tx,ty,null);return}
+ for(const n of NPCS)if(Math.hypot(wx/T-n.x,wy/T-(n.y-.3))<.9){goTo(Math.floor(n.x),Math.floor(n.y)+1,()=>talk(n));return}
+ const b=BUILDINGS.find(b=>tx>=b.x&&tx<b.x+b.w&&ty>=b.y-1&&ty<b.y+b.h);
+ if(b){goTo(b.dx,b.dy,()=>openBuilding(b));return}
+ goTo(tx,ty,null)
+});
+function free(px,py){const r=12;for(const[ox,oy]of[[-r,-r],[r,-r],[-r,r],[r,r]])if(solid(at(Math.floor((px+ox)/T),Math.floor((py+oy)/T))))return false;return true}
+const SP=190;
+function interactables(){
+ const px=player.x/T,py=player.y/T,out=[];
+ if(S.scene==='house'){
+  for(const o of houseObjects()){const dx=Math.max(o.x-px,0,px-(o.x+o.w)),dy=Math.max(o.y-py,0,py-(o.y+o.h)),d=Math.hypot(dx,dy);if(d<.75)out.push({key:o.id,label:typeof o.label==='function'?o.label():o.label,d,fn:o.act})}
+  const dd=Math.hypot(7.5-px,9-py);if(dd<1.6)out.push({key:'exit',label:'🚪 Go outside',d:dd,fn:exitHouse})}
+ else{
+  for(const b of BUILDINGS){const d=Math.hypot(b.dx+.5-px,b.dy+.5-py);if(d<1.4)out.push({key:b.id,label:`${b.emoji} ${b.id==='home'?'Go inside My House':'Enter '+b.name}`,d,fn:()=>openBuilding(b)})}
+  for(const n of NPCS){const d=Math.hypot(n.x-px,n.y-py);if(d<1.6)out.push({key:n.id,label:n.id==='coach'?'🎮 Play games with Coach Tigo':`💬 Talk to ${n.name}`,d,fn:()=>talk(n)})}}
+ out.sort((a,b)=>a.d-b.d);return out[0]||null
+}
+function update(dt){
+ S.time+=dt*4;if(S.time>=1440)S.time-=1440;clockTick();
+ let vx=(keys.r?1:0)-(keys.l?1:0),vy=(keys.dn?1:0)-(keys.u?1:0);player.moving=false;
+ if(vx||vy){path=null;pending=null;marker=null;const l=Math.hypot(vx,vy);vx/=l;vy/=l;
+  const nx=player.x+vx*SP*dt,ny=player.y+vy*SP*dt;if(free(nx,player.y))player.x=nx;if(free(player.x,ny))player.y=ny;
+  player.moving=true;if(vx)player.face=Math.sign(vx)}
+ else if(path&&path.length){const n=path[0],tx=(n.x+.5)*T,ty=(n.y+.5)*T,dx=tx-player.x,dy=ty-player.y,d=Math.hypot(dx,dy);
+  player.moving=true;if(Math.abs(dx)>1)player.face=Math.sign(dx);
+  if(d<=SP*dt){player.x=tx;player.y=ty;path.shift();if(!path.length){path=null;marker=null;const p=pending;pending=null;if(p)p()}}
+  else{player.x+=dx/d*SP*dt;player.y+=dy/d*SP*dt}}
+ if(player.moving){trail.push({x:player.x,y:player.y});if(trail.length>40)trail.shift()}
+ if(!S)return;
+ if(S.scene==='house'){if(Math.floor(player.y/T)>=HH-1){exitHouse();return}}
+ else{
+  for(const n of NPCS)if(n.wander){n.t=(n.t||0)-dt;if(n.t<=0||!n.tx){n.tx=15.5+Math.random()*6;n.ty=23.5+Math.random()*6;n.t=3+Math.random()*3}
+   const dx=n.tx-n.x,dy=n.ty-n.y,d=Math.hypot(dx,dy);if(d>.05){n.x+=dx/d*Math.min(d,1.2*dt);n.y+=dy/d*Math.min(d,1.2*dt);n.face=Math.sign(dx)||1}}
+  if(ACT)updateAct(dt)}
+ for(const p of parts){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.l-=dt}
+ for(let i=parts.length-1;i>=0;i--)if(parts[i].l<=0)parts.splice(i,1);
+ if(modal)return;
+ near=interactables();const key=near?near.key+near.label:null;
+ if(key!==nearKey){nearKey=key;if(near){action.textContent=near.label;action.classList.remove('hide')}else action.classList.add('hide')}
+}
+function interact(){if(modal||!near)return;near.fn()}
+function openBuilding(b){path=null;if(b.id==='shop')openShop();else if(b.id==='home')enterHouse();else openLesson(b)}
+
+// ================= Rendering =================
+const ctx=cv.getContext('2d');let DPR=1,VW=0,VH=0;const cam={x:0,y:0};
+const lc=document.createElement('canvas'),lx=lc.getContext('2d');
+function zoom(){if(playing&&S&&S.scene==='house')return Math.max(.7,Math.min(1.6,Math.min(VW/(HW*T),(VH-60)/(HH*T))*.95));return VW<600?.8:1}
+function resize(){DPR=Math.min(2,devicePixelRatio||1);VW=innerWidth;VH=innerHeight;cv.width=VW*DPR;cv.height=VH*DPR}
+addEventListener('resize',resize);resize();
+function hash(x,y){let h=(x*374761393+y*668265263)|0;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967295}
+function rr(c,x,y,w,h,r){c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath();c.fill()}
+const EMO='"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
+function emo(c,ch,x,y,size){c.font=size+'px '+EMO;c.textAlign='center';c.textBaseline='middle';c.fillText(ch,x,y)}
+function drawTile(x,y,t){
+ const v=at(x,y),X=x*T,Y=y*T,h=hash(x,y);
+ ctx.fillStyle=h>.5?'#6cc65e':'#66bf58';ctx.fillRect(X,Y,T,T);
+ if(v===G&&h>.8){ctx.strokeStyle='#4fa84a';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X+12,Y+26);ctx.lineTo(X+14,Y+18);ctx.moveTo(X+18,Y+26);ctx.lineTo(X+18,Y+16);ctx.stroke()}
+ if(v===P||v===D||v===FT){ctx.fillStyle='#e8cf98';ctx.fillRect(X,Y,T,T);ctx.fillStyle='#d9bd80';if(h>.4)ctx.fillRect(X+8+h*14,Y+10+h*10,6,4)}
+ else if(v===FD){ctx.fillStyle=x%2?'#5fcf63':'#55c259';ctx.fillRect(X,Y,T,T)}
+ else if(v===S_){ctx.fillStyle='#f2dc9b';ctx.fillRect(X,Y,T,T)}
+ else if(v===W){ctx.fillStyle='#3fa7e0';ctx.fillRect(X,Y,T,T);ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=2;ctx.beginPath();const o=Math.sin(t*2+x+y)*4;ctx.moveTo(X+6+o,Y+16);ctx.quadraticCurveTo(X+14+o,Y+11,X+22+o,Y+16);ctx.stroke()}
+ else if(v===FL){const cols=['#ff6b9a','#ffd23f','#ffffff','#b388ff'];for(let i=0;i<3;i++){const fx=X+8+hash(x+i,y)*24,fy=Y+8+hash(x,y+i)*24;ctx.fillStyle=cols[Math.floor(hash(x*3+i,y)*4)];ctx.beginPath();ctx.arc(fx,fy,3.5,0,7);ctx.fill();ctx.fillStyle='#ffb000';ctx.beginPath();ctx.arc(fx,fy,1.4,0,7);ctx.fill()}}
+ else if(v===TR){ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(X+20,Y+34,15,5,0,0,7);ctx.fill();ctx.fillStyle='#8b5a2b';ctx.fillRect(X+16,Y+22,8,13);
+  ctx.fillStyle=h>.5?'#2f8f3a':'#3a9a3f';ctx.beginPath();ctx.arc(X+20,Y+14,15,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.15)';ctx.beginPath();ctx.arc(X+15,Y+9,6,0,7);ctx.fill()}
+}
+function drawField(){const F=FIELD,X=F.x*T,Y=F.y*T,Wd=F.w*T,H=F.h*T;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=3;ctx.strokeRect(X+8,Y+8,Wd-16,H-16);
+ ctx.beginPath();ctx.moveTo(X+Wd/2,Y+8);ctx.lineTo(X+Wd/2,Y+H-8);ctx.stroke();ctx.beginPath();ctx.arc(X+Wd/2,Y+H/2,44,0,7);ctx.stroke();
+ ctx.font='bold 14px "Trebuchet MS",sans-serif';const tw=ctx.measureText('Play Field').width+40;ctx.fillStyle='#fffaf0';rr(ctx,X+Wd/2-tw/2,Y-14,tw,26,10);ctx.fillStyle='#2b2d42';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText('Play Field',X+Wd/2-tw/2+30,Y-1);emo(ctx,'🏃',X+Wd/2-tw/2+16,Y-1,16)}
+function drawBuilding(b,dk){
+ const X=b.x*T,Y=b.y*T,Wd=b.w*T,H=b.h*T,roofH=T*1.8;
+ ctx.fillStyle='rgba(0,0,0,.18)';rr(ctx,X+8,Y+14,Wd,H-6,8);
+ ctx.fillStyle=b.wall;rr(ctx,X,Y+roofH-8,Wd,H-roofH+8,6);
+ ctx.fillStyle='rgba(0,0,0,.08)';ctx.fillRect(X,Y+H-10,Wd,10);
+ const glass=dk>.25?'#ffd86b':'#bde3ff';
+ for(let i=0;i<b.w;i++){if(b.x+i===b.dx)continue;for(let r=b.y+2;r<=b.y+b.h-2;r++){ctx.fillStyle='#fff';rr(ctx,(b.x+i)*T+8,r*T+7,24,26,4);ctx.fillStyle=glass;rr(ctx,(b.x+i)*T+11,r*T+10,18,20,3);ctx.fillStyle='rgba(255,255,255,.7)';ctx.fillRect((b.x+i)*T+13,r*T+12,4,10)}}
+ ctx.fillStyle=b.roof;ctx.beginPath();ctx.moveTo(X-10,Y+roofH);ctx.lineTo(X+14,Y);ctx.lineTo(X+Wd-14,Y);ctx.lineTo(X+Wd+10,Y+roofH);ctx.closePath();ctx.fill();
+ ctx.fillStyle='rgba(255,255,255,.12)';for(let i=1;i<4;i++)ctx.fillRect(X-4+i*2,Y+i*roofH/4,Wd+8-i*4,3);
+ if(b.id==='home'){ctx.fillStyle='#8d5b45';ctx.fillRect(X+Wd-52,Y-18,18,30);ctx.fillStyle='rgba(220,220,230,.6)';const t=performance.now()/1000;for(let i=0;i<3;i++){const p=(t*.6+i/3)%1;ctx.beginPath();ctx.arc(X+Wd-43+Math.sin(p*6)*4,Y-24-p*40,5+p*6,0,7);ctx.fill()}}
+ const DX=b.dx*T,DY=b.dy*T;ctx.fillStyle='#fff';rr(ctx,DX+2,DY-4,T-4,T+4,10);ctx.fillStyle='#6b4226';rr(ctx,DX+6,DY,T-12,T,8);ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(DX+T-14,DY+T/2+2,2.5,0,7);ctx.fill();
+ ctx.font='bold 15px "Trebuchet MS",sans-serif';const label=b.name,tw=ctx.measureText(label).width+44;
+ ctx.fillStyle='#fffaf0';rr(ctx,X+Wd/2-tw/2,Y+roofH-36,tw,28,10);ctx.fillStyle='#2b2d42';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillText(label,X+Wd/2-tw/2+32,Y+roofH-21);
+ emo(ctx,b.emoji,X+Wd/2-tw/2+18,Y+roofH-21,18)
+}
+function drawLamp(l,dk){const X=l.x*T,Y=l.y*T;ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(X,Y+2,7,3,0,0,7);ctx.fill();ctx.fillStyle='#4a4e69';ctx.fillRect(X-2,Y-34,4,36);ctx.fillRect(X-5,Y-2,10,4);
+ ctx.fillStyle=dk>.15?'#fff3b0':'#e6e6ea';ctx.beginPath();ctx.arc(X,Y-38,6,0,7);ctx.fill();ctx.fillStyle='#4a4e69';ctx.fillRect(X-6,Y-46,12,3)}
+function drawFountain(t){const cx=24*T,cy=18*T;ctx.fillStyle='#a9aec2';ctx.beginPath();ctx.arc(cx,cy,T*1.1,0,7);ctx.fill();ctx.fillStyle='#4fb3ea';ctx.beginPath();ctx.arc(cx,cy,T*.88,0,7);ctx.fill();
+ ctx.fillStyle='#c9cddb';ctx.beginPath();ctx.arc(cx,cy,9,0,7);ctx.fill();ctx.fillStyle='rgba(255,255,255,.85)';
+ for(let i=0;i<8;i++){const a=i/8*Math.PI*2+t,r=12+((t*30+i*7)%20);ctx.beginPath();ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r-6,2.2,0,7);ctx.fill()}}
+function drawBag(c,x,y,v,face,moving,t){
+ const bx=x-face*12-7,by=y-8;
+ if(v==='rainbow'){const g=c.createLinearGradient(bx,by,bx,by+16);['#ef476f','#ff8c42','#ffc93c','#2ec27e','#3a86ff','#8f5cf7'].forEach((col,i)=>g.addColorStop(i/5,col));c.fillStyle=g}
+ else c.fillStyle=v==='rocket'?'#b8c0d0':v;
+ rr(c,bx,by,14,16,5);c.fillStyle='rgba(0,0,0,.15)';rr(c,bx+2,by+8,10,6,3);
+ if(v==='rocket'){c.fillStyle='#ef476f';c.beginPath();c.moveTo(bx,by+1);c.lineTo(bx+7,by-6);c.lineTo(bx+14,by+1);c.fill();c.fillStyle='#4cc9f0';c.beginPath();c.arc(bx+7,by+5,2.5,0,7);c.fill();
+  if(moving){c.fillStyle=Math.sin(t*40)>0?'#ffc93c':'#ff8c42';c.beginPath();c.moveTo(bx+3,by+16);c.lineTo(bx+7,by+24+Math.random()*4);c.lineTo(bx+11,by+16);c.fill()}}
+ if(v==='#ffc93c')emo(c,'⭐',bx+7,by+9,9)
+}
+function drawAvatar(c,x,y,look,t,moving,face){
+ const bob=moving?Math.abs(Math.sin(t*12))*-3:0,sw=moving?Math.sin(t*12)*4:0,shirt=(item(look.shirt)||ITEMS[0]).v,bag=look.bag&&item(look.bag);
+ c.fillStyle='rgba(0,0,0,.2)';c.beginPath();c.ellipse(x,y+17,12,4,0,0,7);c.fill();
+ if(bag)drawBag(c,x,y+bob,bag.v,face||1,moving,t);
+ c.fillStyle='#3b3b58';rr(c,x-8,y+4+sw*.5,6,12,3);rr(c,x+2,y+4-sw*.5,6,12,3);
+ c.fillStyle=shirt;rr(c,x-11,y-6+bob,22,16,7);
+ if(bag){c.fillStyle=bag.v.startsWith('#')?bag.v:'#8d99ae';c.fillRect(x-8,y-6+bob,3,13);c.fillRect(x+5,y-6+bob,3,13)}
+ c.fillStyle=look.skin;c.beginPath();c.arc(x-12,y+3+bob+sw*.3,3.5,0,7);c.arc(x+12,y+3+bob-sw*.3,3.5,0,7);c.fill();
+ c.beginPath();c.arc(x,y-16+bob,11,0,7);c.fill();
+ c.fillStyle=look.hair;c.beginPath();c.arc(x,y-17+bob,11.5,Math.PI*1.02,Math.PI*1.98);c.fill();c.beginPath();c.ellipse(x-face*3,y-24+bob,9,4,0,0,7);c.fill();
+ c.fillStyle='#2b2d42';c.beginPath();c.arc(x-4+face*2,y-15+bob,1.8,0,7);c.arc(x+4+face*2,y-15+bob,1.8,0,7);c.fill();
+ c.strokeStyle='#c0392b';c.lineWidth=1.5;c.beginPath();c.arc(x+face*2,y-11+bob,3,.2,Math.PI-.2);c.stroke();
+ if(look.hat)emo(c,item(look.hat).v,x,y-29+bob,20)
+}
+function nameTag(text,x,y,color='#2b2d42'){ctx.font='bold 12px "Trebuchet MS",sans-serif';const w=ctx.measureText(text).width+12;ctx.fillStyle='rgba(255,255,255,.85)';rr(ctx,x-w/2,y-9,w,18,8);ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y)}
+function playerEnts(ents,t){
+ if(S.look.pet){const p=trail.length>14?trail[trail.length-15]:{x:player.x-24,y:player.y+4};
+  ents.push({y:p.y,draw:()=>{ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(p.x,p.y+12,9,3,0,0,7);ctx.fill();emo(ctx,item(S.look.pet).v,p.x,p.y-2+Math.abs(Math.sin(t*8))*-3,24)}})}
+ ents.push({y:player.y,draw:()=>{drawAvatar(ctx,player.x,player.y,S.look,t,player.moving,player.face);nameTag(S.name,player.x,player.y-(S.look.hat?46:38))}})
+}
+function drawWorld(t){
+ const z=zoom(),vw=VW/z,vh=VH/z,dk=lightLevel();
+ const x0=Math.max(0,Math.floor(cam.x/T)),x1=Math.min(MW-1,Math.ceil((cam.x+vw)/T)),y0=Math.max(0,Math.floor(cam.y/T)),y1=Math.min(MH-1,Math.ceil((cam.y+vh)/T));
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)drawTile(x,y,t);
+ drawField();drawFountain(t);
+ for(const b of BUILDINGS)drawBuilding(b,dk);
+ if(marker){ctx.strokeStyle='rgba(255,255,255,.9)';ctx.lineWidth=3;ctx.beginPath();ctx.arc(marker.x,marker.y,10+Math.sin(t*8)*3,0,7);ctx.stroke()}
+ const ents=[];
+ for(const l of LAMPS)ents.push({y:l.y*T,draw:()=>drawLamp(l,dk)});
+ for(const n of NPCS)ents.push({y:n.y*T,draw:()=>{const X=n.x*T,Y=n.y*T,bob=Math.sin(t*3+n.x)*2;ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(X,Y+14,12,4,0,0,7);ctx.fill();
+  ctx.save();if(n.face<0){ctx.translate(X,0);ctx.scale(-1,1);ctx.translate(-X,0)}emo(ctx,n.emoji,X,Y-4+bob,32);ctx.restore();
+  nameTag(n.name,X,Y-32,'#2b59c3');
+  if(playing&&n.id==='coach')emo(ctx,'🎮',X+20,Y-50+Math.sin(t*4)*2,18);
+  else if(playing&&n.id==='owl'&&!S.talked.includes('owl'))emo(ctx,'❗',X+18,Y-50+Math.sin(t*5)*3,22);
+  else if(playing&&!S.talked.includes(n.id))emo(ctx,'💬',X+18,Y-48+Math.sin(t*4)*2,18)}});
+ if(playing&&ACT){
+  if(ACT.type==='tag')for(const r of ACT.runners){if(r.tagged)continue;ents.push({y:r.y,draw:()=>{ctx.fillStyle='rgba(0,0,0,.2)';ctx.beginPath();ctx.ellipse(r.x,r.y+12,10,3,0,0,7);ctx.fill();ctx.save();if(r.face<0){ctx.translate(r.x,0);ctx.scale(-1,1);ctx.translate(-r.x,0)}emo(ctx,r.emoji,r.x,r.y-4+Math.abs(Math.sin(t*14+r.x))*-4,28);ctx.restore();nameTag(r.name,r.x,r.y-30,'#e76f51')}})}
+  else ACT.items.forEach((s,i)=>{if(s.done)return;const next=ACT.type!=='race'||i===ACT.got;ents.push({y:s.y,draw:()=>{
+   if(ACT.type==='stars'){ctx.fillStyle='rgba(255,215,0,.25)';ctx.beginPath();ctx.arc(s.x,s.y,16+Math.sin(t*5)*3,0,7);ctx.fill();emo(ctx,'⭐',s.x,s.y+Math.sin(t*4+i)*3,26)}
+   else{ctx.globalAlpha=next?1:.45;emo(ctx,'🚩',s.x+6,s.y-10+(next?Math.sin(t*6)*3:0),next?32:22);ctx.globalAlpha=1;nameTag(String(s.n),s.x,s.y+14,next?'#e76f51':'#999')}}})})}
+ if(playing)playerEnts(ents,t);
+ ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw())
+}
+function drawFurniture(o,t){
+ const X=o.x*T,Y=o.y*T,w=o.w*T,h=o.h*T;
+ if(o.id==='bed'){ctx.fillStyle='#8d5b45';rr(ctx,X+2,Y-6,w-4,h+2,8);ctx.fillStyle='#fff';rr(ctx,X+6,Y-2,w-12,h-8,6);ctx.fillStyle='#eef2f7';rr(ctx,X+12,Y+2,w-24,16,6);ctx.fillStyle=(item(S.look.shirt)||ITEMS[0]).v;rr(ctx,X+6,Y+24,w-12,h-32,6);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(X+6,Y+30,w-12,4)}
+ else if(o.id==='wardrobe'){ctx.fillStyle='#9c6644';rr(ctx,X+2,Y-34,w-4,h+30,6);ctx.strokeStyle='#6b4226';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X+w/2,Y-28);ctx.lineTo(X+w/2,Y+h-8);ctx.stroke();ctx.fillStyle='#ffd23f';ctx.beginPath();ctx.arc(X+w/2-6,Y-6,3,0,7);ctx.arc(X+w/2+6,Y-6,3,0,7);ctx.fill()}
+ else if(o.id==='books'){ctx.fillStyle='#8d5b45';rr(ctx,X+2,Y-34,w-4,h+30,4);const cols=['#ef476f','#3a86ff','#2ec27e','#ffc93c','#8f5cf7','#ff8c42'];for(let r=0;r<3;r++){for(let i=0;i<8;i++){ctx.fillStyle=cols[(i+r*3)%6];ctx.fillRect(X+8+i*8,Y-29+r*21,6,17)}ctx.fillStyle='#6b4226';ctx.fillRect(X+4,Y-12+r*21,w-8,3)}}
+ else if(o.id==='desk'){ctx.fillStyle='#b07d4f';rr(ctx,X+4,Y+4,w-8,h-14,6);ctx.fillStyle='#8d5b45';ctx.fillRect(X+8,Y+h-12,6,10);ctx.fillRect(X+w-14,Y+h-12,6,10);emo(ctx,'💻',X+w/2,Y+12,28)}
+ else{ctx.fillStyle='rgba(0,0,0,.15)';ctx.beginPath();ctx.ellipse(X+w/2,Y+h-4,w/2-4,5,0,0,7);ctx.fill();emo(ctx,o.emoji,X+w/2,Y+h/2-4,o.w>1?44:32)}
+}
+function drawHouse(t){
+ const dk=lightLevel();
+ for(let y=0;y<HH;y++)for(let x=0;x<HW;x++){const v=at(x,y),X=x*T,Y=y*T;
+  if(v===WL){if(y<2&&x>0&&x<HW-1){ctx.fillStyle='#f7c6d9';ctx.fillRect(X,Y,T,T);ctx.fillStyle='rgba(255,255,255,.3)';ctx.fillRect(X+18,Y,4,T)}else{ctx.fillStyle='#8d5b45';ctx.fillRect(X,Y,T,T)}}
+  else{ctx.fillStyle=y%2?'#d9a86c':'#d2a063';ctx.fillRect(X,Y,T,T);ctx.strokeStyle='rgba(120,70,30,.25)';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+.5,T-1,T-1)}}
+ ctx.fillStyle='#a86f52';ctx.fillRect(T,2*T-8,(HW-2)*T,8);
+ for(const wx of [6.5,9.5]){const X=wx*T-18,Y=10;ctx.fillStyle='#fff';rr(ctx,X-4,Y-4,44,54,6);
+  ctx.fillStyle=dk>.3?'#1d2754':dk>0?'#ff9f68':'#8fd3ff';ctx.fillRect(X,Y,36,46);
+  if(dk>.3){ctx.fillStyle='#fff';for(let i=0;i<5;i++)ctx.fillRect(X+4+hash(i,wx|0)*28,Y+4+hash(wx|0,i)*36,2,2);emo(ctx,'🌙',X+26,Y+12,12)}else{ctx.fillStyle='rgba(255,255,255,.85)';ctx.beginPath();ctx.arc(X+12+((t*3)%30),Y+16,6,0,7);ctx.arc(X+20+((t*3)%30),Y+14,7,0,7);ctx.fill()}
+  ctx.fillStyle='#fff';ctx.fillRect(X+17,Y,2,46);ctx.fillRect(X,Y+22,36,2)}
+ ctx.fillStyle='#7fb3ff';rr(ctx,5*T+4,4*T+4,4*T-8,3*T-8,16);ctx.fillStyle='#a9cbff';rr(ctx,5*T+14,4*T+14,4*T-28,3*T-28,12);
+ ctx.fillStyle='#4a2f1d';ctx.fillRect(7*T+4,(HH-1)*T,T-8,T);ctx.fillStyle='#c0392b';rr(ctx,7*T+2,(HH-2)*T+26,T-4,12,4);
+ ctx.font='bold 10px "Trebuchet MS",sans-serif';ctx.fillStyle='#fff';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText('EXIT',7.5*T,(HH-2)*T+32);
+ const ents=houseObjects().map(o=>({y:(o.y+o.h)*T,draw:()=>drawFurniture(o,t)}));
+ playerEnts(ents,t);
+ ents.sort((a,b)=>a.y-b.y).forEach(e=>e.draw())
+}
+function drawLights(){
+ if(!playing)return;const house=S.scene==='house';let dk=lightLevel()*(house?.6:1);if(dk<.01)return;
+ if(lc.width!==cv.width||lc.height!==cv.height){lc.width=cv.width;lc.height=cv.height}
+ const k=DPR*zoom(),Ls=[];
+ if(house){Ls.push([7*T,4.5*T,240]);if(S.owned.includes('dec_lamp')&&!S.lampOff)Ls.push([3.5*T,2.3*T,200]);if(S.owned.includes('dec_tv'))Ls.push([12.5*T,4.5*T,80])}
+ else{for(const l of LAMPS)Ls.push([l.x*T,(l.y-.9)*T,125]);Ls.push([player.x,player.y,110]);for(const b of BUILDINGS)Ls.push([(b.dx+.5)*T,(b.dy+.8)*T,95]);Ls.push([24*T,18*T,80]);
+  if(ACT&&ACT.items)for(const s of ACT.items)if(!s.done)Ls.push([s.x,s.y,70])}
+ lx.globalCompositeOperation='source-over';lx.clearRect(0,0,lc.width,lc.height);lx.fillStyle=`rgba(10,14,48,${dk})`;lx.fillRect(0,0,lc.width,lc.height);
+ lx.globalCompositeOperation='destination-out';
+ for(const[wx,wy,r]of Ls){const sx=(wx-cam.x)*k,sy=(wy-cam.y)*k,rad=r*k;if(sx<-rad||sy<-rad||sx>lc.width+rad||sy>lc.height+rad)continue;
+  const g=lx.createRadialGradient(sx,sy,0,sx,sy,rad);g.addColorStop(0,'rgba(0,0,0,.95)');g.addColorStop(1,'rgba(0,0,0,0)');lx.fillStyle=g;lx.beginPath();lx.arc(sx,sy,rad,0,7);lx.fill()}
+ ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(lc,0,0);
+ const h=S.time/60,dusk=Math.max(0,1-Math.abs(h-18.5)/1.5)+Math.max(0,1-Math.abs(h-6)/1.2);
+ if(dusk>0&&!house){ctx.fillStyle=`rgba(255,120,50,${dusk*.12})`;ctx.fillRect(0,0,cv.width,cv.height)}
+}
+function drawActArrow(){
+ const A=ACT;if(!A||A.type==='tag'||S.scene!=='world')return;let tg=null;
+ if(A.type==='race')tg=A.items[A.got];else{let bd=1e9;for(const s of A.items)if(!s.done){const d=Math.hypot(s.x-player.x,s.y-player.y);if(d<bd){bd=d;tg=s}}}
+ if(!tg)return;const z=zoom(),sx=(tg.x-cam.x)*z,sy=(tg.y-cam.y)*z,m=44;if(sx>m&&sy>m+60&&sx<VW-m&&sy<VH-m)return;
+ const a=Math.atan2(sy-VH/2,sx-VW/2),ax=Math.max(m,Math.min(VW-m,sx)),ay=Math.max(m+70,Math.min(VH-m-60,sy));
+ ctx.setTransform(DPR,0,0,DPR,0,0);ctx.save();ctx.translate(ax,ay);ctx.rotate(a);ctx.fillStyle='#ff7a59';ctx.strokeStyle='#fff';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(20,0);ctx.lineTo(-12,-14);ctx.lineTo(-5,0);ctx.lineTo(-12,14);ctx.closePath();ctx.fill();ctx.stroke();ctx.restore()
+}
+function render(t){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=playing&&S&&S.scene==='house'?'#2b1d16':'#5fbf5a';ctx.fillRect(0,0,cv.width,cv.height);
+ const z=zoom(),vw=VW/z,vh=VH/z;
+ let fx=player.x,fy=player.y;if(!playing){fx=24*T+Math.sin(t*.15)*T*8;fy=18*T+Math.cos(t*.12)*T*5}
+ const mw=MW*T,mh=MH*T;
+ cam.x=Math.round(mw<=vw?(mw-vw)/2:Math.max(0,Math.min(mw-vw,fx-vw/2)));cam.y=Math.round(mh<=vh?(mh-vh)/2:Math.max(0,Math.min(mh-vh,fy-vh/2)));
+ ctx.setTransform(DPR*z,0,0,DPR*z,-cam.x*DPR*z,-cam.y*DPR*z);
+ if(playing&&S.scene==='house')drawHouse(t);else drawWorld(t);
+ for(const p of parts){ctx.fillStyle=p.c;ctx.fillRect(p.x,p.y,6,6)}
+ drawLights();
+ if(playing)drawActArrow()
+}
+let last=performance.now(),saveT=0;
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing&&!modal){update(dt);saveT+=dt;if(saveT>5){saveT=0;save()}}render(now/1000);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+startScreen();
+</script>
+</body>
+</html>
