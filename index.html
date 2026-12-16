@@ -350,6 +350,7 @@ const QUESTS=[
  {t:'Talk to Professor Hoot in the plaza',c:s=>s.talked.includes('owl'),r:20},
  {t:'Visit your house',c:s=>s.visitedHouse,r:20},
  {t:'Finish a lesson in the Math Tower',c:s=>s.lessons.math>=1,r:40},
+ {t:'Watch a lesson video in any building',c:s=>s.watched.length>=1,r:30},
  {t:'Play Tag with Coach Tigo at the field',c:s=>s.stats.tagPlays>=1,r:30},
  {t:'Get 5 answers right in the Word Library',c:s=>s.correct.words>=5,r:40},
  {t:'Buy a backpack at the Gear Shop',c:s=>s.owned.some(i=>i.startsWith('bag_')),r:40},
@@ -368,6 +369,7 @@ const QUESTS=[
  {t:'Adopt a pet from the Gear Shop',c:s=>s.owned.some(i=>i.startsWith('pet_')),r:80},
  {t:'Finish a lesson in every building',c:s=>SUBS.every(k=>s.lessons[k]>=1),r:100},
  {t:'Reach Math level 4',c:s=>s.mathLvl>=4,r:100},
+ {t:'Watch 5 lesson videos',c:s=>s.watched.length>=5,r:80},
  {t:'Reach level 5',c:s=>s.level>=5,r:120},
  {t:'Get 5 perfect lessons',c:s=>s.perfect>=5,r:150},
  {t:'Answer 100 questions correctly',c:s=>sum(s.correct)>=100,r:200},
@@ -383,7 +385,7 @@ const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return k in MEM
 function fresh(name){return{name:name||'',look:{skin:SKINS[0],hair:HAIRS[0],shirt:'shirt_blue',hat:null,pet:null,bag:null},coins:50,xp:0,level:1,
  correct:{math:0,words:0,science:0,geo:0,history:0},lessons:{math:0,words:0,science:0,geo:0,history:0},perfect:0,talked:[],
  owned:['shirt_blue','shirt_red'],bought:0,done:[],mathLvl:1,seen:{},sound:true,pos:{x:21.5*T,y:19.5*T},scene:'world',time:480,visitedHouse:false,lampOff:false,
- stats:{tagPlays:0,tagWins:0,starWins:0,raceDone:0,bestRace:0,slept:0,sleepDate:''}}}
+ watched:[],stats:{tagPlays:0,tagWins:0,starWins:0,raceDone:0,bestRace:0,slept:0,sleepDate:''}}}
 function accounts(){try{return JSON.parse(store.get(KEY+'accounts'))||{}}catch(e){return{}}}
 function saveAccounts(a){store.set(KEY+'accounts',JSON.stringify(a))}
 function loadSave(id){try{const d=JSON.parse(store.get(KEY+'save.'+id));if(d){const f=fresh();return Object.assign(f,d,{look:Object.assign(f.look,d.look),stats:Object.assign(f.stats,d.stats||{})})}}catch(e){}return null}
@@ -457,7 +459,7 @@ function fadeOut(cb){fade.classList.add('on');setTimeout(()=>{cb();setTimeout(()
 
 // ================= Modals =================
 function showModal(html){card.innerHTML=html;ov.classList.remove('hide');modal=true;for(const k in keys)keys[k]=false;action.classList.add('hide');nearKey=null}
-function closeModal(){ov.classList.add('hide');modal=false;if('speechSynthesis' in window)speechSynthesis.cancel();save()}
+function closeModal(){if(V)vStop();ov.classList.add('hide');modal=false;if('speechSynthesis' in window)speechSynthesis.cancel();save()}
 const head=(title,color,closable=true)=>`<div class="mhead" style="background:${color}"><span>${title}</span>${closable?'<button class="x" onclick="closeModal()">✕</button>':''}</div>`;
 
 let L=null;
@@ -468,7 +470,7 @@ function openLesson(b){
  showModal(head(`${b.emoji} ${b.name}`,b.wall)+`<div class="body">
   <div class="small" style="margin-bottom:8px">${SUBJ[sub].name}${sub==='math'?` • Math level ${S.mathLvl}`:''}</div>
   <div class="learn"><h3>📖 Learn first</h3><div id="tipText">${esc(tip)}</div><button class="ghost" onclick="say(tipText.textContent)">🔈 Read to me</button></div>
-  <button class="big" onclick="showQ()">Start the quiz ▶</button></div>`)
+  <button class="big alt" onclick="openVideoMenu('${sub}')">🎬 Watch a video first</button><button class="big" onclick="showQ()">Start the quiz ▶</button></div>`)
 }
 function showQ(){
  const q=L.qs[L.i];L.answered=false;
@@ -560,7 +562,7 @@ function talk(n){
  if(n.id==='coach'){openActivities();checkQuests();return}
  sfx('open');let txt;
  if(n.id==='owl'){const a=activeQuests();
-  txt=`Hoo-hoo! Welcome to Super Academy, <b>${esc(S.name)}</b>! Walk into any building to learn something new. Every right answer earns coins 🪙 and XP ✨. Visit your house 🏠, and play games with Coach Tigo 🐯 at the field!<br><br><b>Your quests:</b><ul style="margin:6px 0;padding-left:20px">${a.map(q=>`<li>${esc(q.t)} <b>(+${q.r}🪙)</b></li>`).join('')||'<li>You did them all! 🏆</li>'}</ul>`}
+  txt=`Hoo-hoo! Welcome to Super Academy, <b>${esc(S.name)}</b>! Walk into any building to watch a video 🎬 and learn something new. Every right answer earns coins 🪙 and XP ✨. Visit your house 🏠, and play games with Coach Tigo 🐯 at the field!<br><br><b>Your quests:</b><ul style="margin:6px 0;padding-left:20px">${a.map(q=>`<li>${esc(q.t)} <b>(+${q.r}🪙)</b></li>`).join('')||'<li>You did them all! 🏆</li>'}</ul>`}
  else txt=`<b>Did you know?</b> ${esc(pick(n.facts))}`;
  showModal(head(`${n.emoji} ${n.name}`,'#2b59c3')+`<div class="body"><div class="npcface">${n.emoji}</div><div class="speech" id="sp">${txt}</div>
   <button class="ghost" onclick="say(sp.textContent)">🔈 Read to me</button><button class="big" onclick="closeModal()">Thanks! 👋</button></div>`);
@@ -575,7 +577,7 @@ function sleep(){const night=isNight();fadeOut(()=>{
  else{S.time=19*60;toast('🌙 You napped until evening. Time for bed soon!')}
  hud();checkQuests()})}
 function readBook(){const k=pick(SUBS);sfx('open');showModal(head('📖 Reading time','#8d5b45')+`<div class="body"><div class="small">From a ${SUBJ[k].name} book</div><div class="learn" id="bk">${esc(pick(TIPS[k]))}</div><button class="ghost" onclick="say(bk.textContent)">🔈 Read to me</button><button class="big" onclick="readBook()">Read another page 📖</button><button class="big alt" onclick="closeModal()">Close the book</button></div>`)}
-function watchTV(){const n=pick(NPCS.filter(n=>n.facts));sfx('open');showModal(head('📺 Fun Facts TV','#2b2d42')+`<div class="body"><div class="npcface">${n.emoji}</div><div class="speech" id="tv"><b>${esc(n.name)}'s show:</b> ${esc(pick(n.facts))}</div><button class="ghost" onclick="say(tv.textContent)">🔈 Read to me</button><button class="big" onclick="watchTV()">Next show ▶</button><button class="big alt" onclick="closeModal()">Turn off</button></div>`)}
+function watchTV(){sfx('open');const all=SUBS.flatMap(s=>VIDEOS[s].map((v,i)=>({s,i,v})));showModal(head('📺 Super TV','#2b2d42')+`<div class="body"><p class="small">Pick a show to watch!</p>${all.map(o=>`<div class="stat"><span class="em">${SUBJ[o.s].emoji}</span><div class="grow"><b>${esc(o.v.title)}</b><div class="small">${SUBJ[o.s].name}${S.watched.includes(vidKey(o.s,o.i))?' • ✅ watched':''}</div></div><button class="big" style="width:auto;margin:0;padding:8px 16px;font-size:17px" onclick="playVideo('${o.s}',${o.i},'tv')">▶</button></div>`).join('')}<button class="big alt" onclick="closeModal()">Turn off</button></div>`)}
 
 // ================= Activities =================
 const actCard=(k,t,d,s)=>`<div class="stat"><div class="grow"><b style="font-size:18px">${t}</b><div class="small">${d}</div><div class="small">${s}</div></div><button class="big" style="width:auto;margin:0;padding:10px 18px;font-size:17px" onclick="startAct('${k}')">Play ▶</button></div>`;
@@ -638,6 +640,127 @@ function finishAct(win){
  checkQuests()
 }
 function quitAct(){if(!ACT)return;ACT=null;actBar.classList.add('hide');toast('Game stopped.')}
+
+// ================= Lesson videos =================
+// Each video is a list of scenes: narration text + an animated drawing (k = 0..1 progress, t = seconds into scene)
+function vtext(x,s,X,Y,size,col='#2b2d42',align='center'){x.font=`900 ${size}px "Trebuchet MS",sans-serif`;x.textAlign=align;x.textBaseline='middle';x.lineWidth=size/6;x.strokeStyle='#fff';x.strokeText(s,X,Y);x.fillStyle=col;x.fillText(s,X,Y)}
+function vemo(x,ch,X,Y,size){x.font=size+'px '+EMO;x.textAlign='center';x.textBaseline='middle';x.fillText(ch,X,Y)}
+const ease=k=>k<0?0:k>1?1:1-Math.pow(1-k,3);
+function vsky(x,top='#8fd3ff',bot='#d8f3ff'){const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,640,360)}
+function vground(x,c='#6cc65e'){x.fillStyle=c;x.fillRect(0,290,640,70)}
+function vboard(x){x.fillStyle='#2f5d50';x.fillRect(0,0,640,360);x.strokeStyle='#8d5b45';x.lineWidth=16;x.strokeRect(8,8,624,344)}
+function appear(x,items,t,gap,fn){items.forEach((it,i)=>{const k=ease((t-i*gap)/.4);if(k>0){x.save();x.globalAlpha=k;fn(it,i,k);x.restore()}})}
+
+const VIDEOS={
+ math:[
+  {title:'Adding Is Putting Together',scenes:[
+   {say:'Adding means putting groups together to find how many there are in all.',draw:(x,t)=>{vboard(x);vtext(x,'Adding ➕',320,120,64,'#ffc93c');vtext(x,'put groups together',320,210,34,'#fff')}},
+   {say:'Here are three apples.',draw:(x,t)=>{vboard(x);appear(x,[0,1,2],t,.5,(it,i,k)=>vemo(x,'🍎',140+i*90,180-(1-k)*120,70))}},
+   {say:'Now two more apples roll in!',draw:(x,t)=>{vboard(x);[0,1,2].forEach(i=>vemo(x,'🍎',140+i*90,180,70));appear(x,[0,1],t,.6,(it,i,k)=>vemo(x,'🍏',740-(1-0)*0-k*(740-(410+i*90)),180,70))}},
+   {say:'Let us count them all. One, two, three, four, five!',draw:(x,t)=>{vboard(x);const n=Math.min(5,Math.floor(t/.8)+1);for(let i=0;i<5;i++){vemo(x,i<3?'🍎':'🍏',140+i*90,170,70);if(i<n)vtext(x,String(i+1),140+i*90,250,40,'#ffc93c')}}},
+   {say:'So three plus two equals five. Great adding!',draw:(x,t)=>{vboard(x);vtext(x,'3 + 2 = 5',320,170,96,'#fff');if(t>1)vemo(x,'⭐',320+Math.sin(t*3)*200,290,40)}},
+  ]},
+  {title:'Multiplying Makes Equal Groups',scenes:[
+   {say:'Multiplying is a fast way to add equal groups.',draw:(x,t)=>{vboard(x);vtext(x,'Multiply ✖️',320,130,64,'#ffc93c');vtext(x,'add equal groups fast',320,215,34,'#fff')}},
+   {say:'Here are three baskets. Each basket has four stars.',draw:(x,t)=>{vboard(x);for(let b=0;b<3;b++){const X=120+b*200;x.fillStyle='#b07d4f';x.fillRect(X-75,230,150,60);appear(x,[0,1,2,3],t-b*.6,.25,(it,i,k)=>vemo(x,'⭐',X-48+i*32,200-(1-k)*80,34))}}},
+   {say:'Count by fours. Four, eight, twelve!',draw:(x,t)=>{vboard(x);const n=Math.min(3,Math.floor(t/1)+1);for(let b=0;b<3;b++){const X=120+b*200;x.fillStyle='#b07d4f';x.fillRect(X-75,230,150,60);for(let i=0;i<4;i++)vemo(x,'⭐',X-48+i*32,200,34);if(b<n)vtext(x,String((b+1)*4),X,110,56,'#ffc93c')}}},
+   {say:'Three groups of four is twelve. We write it three times four equals twelve.',draw:(x,t)=>{vboard(x);vtext(x,'3 × 4 = 12',320,150,96,'#fff');vtext(x,'3 groups of 4',320,250,36,'#ffc93c')}},
+  ]},
+ ],
+ words:[
+  {title:'Nouns, Verbs and Adjectives',scenes:[
+   {say:'Every sentence is built from different kinds of words. Let us meet three of them!',draw:(x,t)=>{vsky(x,'#ffe3ef','#fff6e8');vtext(x,'Word Detectives 🔍',320,180,54,'#a8243b')}},
+   {say:'The happy dog runs.',draw:(x,t)=>{vsky(x,'#ffe3ef','#fff6e8');vtext(x,'The happy dog runs.',320,110,54);vemo(x,'🐕',140+((t*120)%420),260,80)}},
+   {say:'Dog is a noun. A noun is a person, place, or thing.',draw:(x,t)=>{vsky(x,'#ffe3ef','#fff6e8');vtext(x,'dog',320,130,90,'#3a86ff');vtext(x,'NOUN = person, place or thing',320,240,34);vemo(x,'🐕',320,320,50)}},
+   {say:'Runs is a verb. A verb is an action word.',draw:(x,t)=>{vsky(x,'#ffe3ef','#fff6e8');vtext(x,'runs',320,130,90,'#2ec27e');vtext(x,'VERB = action word',320,240,34);vemo(x,'🏃',120+((t*160)%420),320,50)}},
+   {say:'Happy is an adjective. An adjective describes a noun.',draw:(x,t)=>{vsky(x,'#ffe3ef','#fff6e8');vtext(x,'happy',320,130,90,'#ff8c42');vtext(x,'ADJECTIVE = describes a noun',320,240,34);vemo(x,'😄',320,315+Math.sin(t*6)*6,50)}},
+  ]},
+  {title:'Rhyming Words',scenes:[
+   {say:'Words rhyme when they end with the same sound.',draw:(x,t)=>{vsky(x,'#e8e0ff','#fff');vtext(x,'Rhymes 🎵',320,140,70,'#6a3fc4');vtext(x,'same ending sound',320,225,36)}},
+   {say:'Cat, hat, and bat all end with the a t sound.',draw:(x,t)=>{vsky(x,'#e8e0ff','#fff');[['🐱','cat'],['🎩','hat'],['🦇','bat']].forEach(([e,w],i)=>{const b=Math.abs(Math.sin(t*4+i))*-20;vemo(x,e,160+i*160,150+b,80);vtext(x,w.slice(0,-2),145+i*160,250,46);vtext(x,'at',195+i*160,250,46,'#ef476f')})}},
+   {say:'Can you hear it? Cake rhymes with snake and lake!',draw:(x,t)=>{vsky(x,'#e8e0ff','#fff');[['🎂','cake'],['🐍','snake'],['🏞️','lake']].forEach(([e,w],i)=>{vemo(x,e,160+i*160,150,80);vtext(x,w,160+i*160,250,46,i*.8<t?'#ef476f':'#2b2d42')})}},
+  ]},
+ ],
+ science:[
+  {title:'The Water Cycle',scenes:[
+   {say:'Water on Earth goes round and round in a big loop called the water cycle.',draw:(x,t)=>{vsky(x);vtext(x,'The Water Cycle 💧',320,170,58,'#1f8a50')}},
+   {say:'First, the Sun heats water in oceans and lakes. It turns into an invisible gas called water vapor. This is evaporation.',draw:(x,t)=>{vsky(x);x.fillStyle='#3fa7e0';x.fillRect(0,270,640,90);vemo(x,'☀️',80,70,80);for(let i=0;i<8;i++){const p=((t*.5+i/8)%1);x.globalAlpha=1-p;vemo(x,'💨',180+i*50,270-p*170,28);x.globalAlpha=1}vtext(x,'Evaporation ⬆️',400,60,34)}},
+   {say:'High in the sky the vapor cools and becomes tiny drops that make clouds. This is condensation.',draw:(x,t)=>{vsky(x);x.fillStyle='#3fa7e0';x.fillRect(0,270,640,90);const k=ease(t/2);for(let i=0;i<3;i++)vemo(x,'☁️',200+i*120,90,60+k*40);vtext(x,'Condensation ☁️',320,220,34)}},
+   {say:'When the drops get heavy, they fall as rain or snow. This is precipitation. Then the water flows back to the sea, and it all starts again!',draw:(x,t)=>{vsky(x,'#9fb4c7','#dbe6ee');x.fillStyle='#3fa7e0';x.fillRect(0,270,640,90);for(let i=0;i<3;i++)vemo(x,'🌧️',200+i*120,80,90);for(let i=0;i<16;i++){const p=((t*.9+i*.37)%1);vemo(x,'💧',150+i*24,130+p*140,18)}vtext(x,'Precipitation ⬇️',320,320,34,'#fff')}},
+  ]},
+  {title:'How Plants Grow',scenes:[
+   {say:'Every big plant starts as a tiny seed.',draw:(x,t)=>{vsky(x);vground(x,'#8d5b45');vemo(x,'🌰',320,280-Math.max(0,1-t)*150,40);vtext(x,'A tiny seed 🌱',320,90,50,'#1f8a50')}},
+   {say:'Give it water and sunlight, and roots grow down while a sprout grows up.',draw:(x,t)=>{vsky(x);vground(x,'#8d5b45');vemo(x,'☀️',560,70,70);const h=ease(t/3)*120;x.strokeStyle='#2ec27e';x.lineWidth=8;x.beginPath();x.moveTo(320,290);x.lineTo(320,290-h);x.stroke();x.strokeStyle='#e6c79c';x.lineWidth=4;x.beginPath();x.moveTo(320,290);x.lineTo(300,290+h*.4);x.moveTo(320,290);x.lineTo(345,290+h*.45);x.stroke();for(let i=0;i<6;i++){const p=(t*.8+i/6)%1;vemo(x,'💧',120,60+p*220,22)}}},
+   {say:'Leaves catch sunlight to make food for the plant. This is called photosynthesis.',draw:(x,t)=>{vsky(x);vground(x,'#8d5b45');vemo(x,'☀️',560,70,70);x.strokeStyle='#2ec27e';x.lineWidth=8;x.beginPath();x.moveTo(320,290);x.lineTo(320,150);x.stroke();vemo(x,'🌿',290,190,50);vemo(x,'🌿',350,170,50);x.strokeStyle='rgba(255,201,60,.8)';x.lineWidth=4;x.setLineDash([10,10]);x.lineDashOffset=-t*40;x.beginPath();x.moveTo(530,100);x.lineTo(360,170);x.stroke();x.setLineDash([]);vtext(x,'Photosynthesis',320,330,34,'#fff')}},
+   {say:'Soon the plant grows a flower, which makes new seeds. And the life cycle begins again!',draw:(x,t)=>{vsky(x);vground(x);vemo(x,'🌻',320,190+Math.sin(t*2)*4,140);appear(x,[0,1,2],t-1,.4,(it,i,k)=>vemo(x,'🌰',220+i*100,310,30))}},
+  ]},
+ ],
+ geo:[
+  {title:'The Seven Continents',scenes:[
+   {say:'Earth has seven big pieces of land called continents.',draw:(x,t)=>{vboard(x);x.fillStyle='#1d4e89';x.fillRect(0,0,640,360);x.fillStyle='#3fa7e0';x.beginPath();x.arc(320,180,130,0,7);x.fill();x.save();x.beginPath();x.arc(320,180,130,0,7);x.clip();x.fillStyle='#3cc47c';for(let i=0;i<6;i++){const X=((i*110+t*40)%520)+60;x.beginPath();x.ellipse(X,140+((i*53)%90),40,28+i*3,i,0,7);x.fill()}x.restore();vtext(x,'7 Continents 🌍',320,330,40,'#fff')}},
+   {say:'They are Africa, Antarctica, Asia, Australia, Europe, North America, and South America.',draw:(x,t)=>{vboard(x);x.fillStyle='#1d4e89';x.fillRect(0,0,640,360);const C=['Africa','Antarctica','Asia','Australia','Europe','North America','South America'];appear(x,C,t,.9,(c,i,k)=>vtext(x,`${i+1}. ${c}`,140+(i%2)*270,60+Math.floor(i/2)*75+(1-k)*30,34,'#fff','left'))}},
+   {say:'Asia is the biggest continent. Australia is the smallest. And Antarctica is the coldest!',draw:(x,t)=>{vboard(x);x.fillStyle='#1d4e89';x.fillRect(0,0,640,360);vtext(x,'Biggest: Asia 🏔️',320,90,40,'#ffc93c');if(t>2)vtext(x,'Smallest: Australia 🦘',320,180,40,'#fff');if(t>4)vtext(x,'Coldest: Antarctica 🐧',320,270,40,'#bde3ff')}},
+  ]},
+  {title:'Using a Compass',scenes:[
+   {say:'A compass helps you find your way. It always points north.',draw:(x,t)=>{vsky(x,'#fff3c4','#fffaf0');x.fillStyle='#fff';x.beginPath();x.arc(320,180,120,0,7);x.fill();x.strokeStyle='#c46b0f';x.lineWidth=8;x.stroke();x.save();x.translate(320,180);x.rotate(Math.sin(t*3)*Math.max(0,1.5-t*.5));x.fillStyle='#ef476f';x.beginPath();x.moveTo(0,-100);x.lineTo(14,0);x.lineTo(-14,0);x.fill();x.fillStyle='#2b2d42';x.beginPath();x.moveTo(0,100);x.lineTo(14,0);x.lineTo(-14,0);x.fill();x.restore();vtext(x,'N',320,40,36,'#ef476f')}},
+   {say:'The four main directions are North, East, South, and West.',draw:(x,t)=>{vsky(x,'#fff3c4','#fffaf0');x.fillStyle='#fff';x.beginPath();x.arc(320,180,120,0,7);x.fill();x.strokeStyle='#c46b0f';x.lineWidth=8;x.stroke();appear(x,[['N',320,95],['E',405,180],['S',320,265],['W',235,180]],t,.8,(d,i,k)=>vtext(x,d[0],d[1],d[2],50*k,'#c46b0f'))}},
+   {say:'To remember the order going clockwise, say: Never Eat Soggy Waffles!',draw:(x,t)=>{vsky(x,'#fff3c4','#fffaf0');['Never','Eat','Soggy','Waffles'].forEach((w,i)=>{if(t>i*.8){vtext(x,w[0],120+i*130,130,80,'#ef476f');vtext(x,w,120+i*130,210,34)}});if(t>3.5)vemo(x,'🧇',320,300+Math.sin(t*5)*6,60)}},
+  ]},
+ ],
+ history:[
+  {title:'The Great Pyramids',scenes:[
+   {say:'About four thousand five hundred years ago, people in ancient Egypt built giant pyramids.',draw:(x,t)=>{vsky(x,'#ffd59e','#fff1d6');vground(x,'#f2dc9b');vemo(x,'☀️',560,70,70);vtext(x,'Ancient Egypt 🐫',320,90,50,'#a0522d')}},
+   {say:'Workers moved huge stone blocks, one at a time, to build them layer by layer.',draw:(x,t)=>{vsky(x,'#ffd59e','#fff1d6');vground(x,'#f2dc9b');const rows=10,n=Math.min(rows,Math.floor(t*2.2));for(let r=0;r<n;r++){const w=(rows-r)*44;x.fillStyle=r%2?'#d9b26a':'#e5c07b';x.fillRect(320-w/2,290-(r+1)*22,w,22);x.strokeStyle='#b08840';x.lineWidth=1;x.strokeRect(320-w/2,290-(r+1)*22,w,22)}vemo(x,'🐫',80+((t*40)%200),270,44)}},
+   {say:'The pyramids were tombs for kings called pharaohs. The Great Pyramid was the tallest building in the world for almost four thousand years!',draw:(x,t)=>{vsky(x,'#ffd59e','#fff1d6');vground(x,'#f2dc9b');x.fillStyle='#e5c07b';x.beginPath();x.moveTo(100,290);x.lineTo(320,70);x.lineTo(540,290);x.fill();x.fillStyle='#d9b26a';x.beginPath();x.moveTo(320,70);x.lineTo(540,290);x.lineTo(400,290);x.fill();vemo(x,'👑',320,40+Math.sin(t*3)*4,40);vtext(x,'Tomb of a Pharaoh',320,330,34,'#a0522d')}},
+  ]},
+  {title:'The First Airplane',scenes:[
+   {say:'For thousands of years, people dreamed of flying like birds.',draw:(x,t)=>{vsky(x);vground(x);for(let i=0;i<3;i++)vemo(x,'🐦',((t*80+i*220)%760)-60,90+i*30+Math.sin(t*4+i)*8,36);vemo(x,'🧑',320,265,60);vemo(x,'💭',370,200,40)}},
+   {say:'In nineteen oh three, Orville and Wilbur Wright flew the first airplane with an engine, at Kitty Hawk in North Carolina.',draw:(x,t)=>{vsky(x);vground(x,'#f2dc9b');const X=-80+t*90,Y=250-Math.max(0,t-1)*25;vemo(x,'✈️',X,Math.max(120,Y),70);vtext(x,'1903',320,70,64,'#2b59c3')}},
+   {say:'That first flight lasted only twelve seconds! Today, airplanes carry millions of people all around the world every day.',draw:(x,t)=>{vsky(x);vtext(x,'⏱️ 12 seconds',320,100,56,'#2b59c3');if(t>2.5)vemo(x,'🌍',320,240,110);if(t>2.5)vemo(x,'✈️',320+Math.cos(t*2)*110,240+Math.sin(t*2)*70,40)}},
+  ]},
+ ],
+};
+let V=null,vRAF=0;
+function vidKey(sub,i){return sub+':'+i}
+function openVideoMenu(sub){
+ const b=BUILDINGS.find(b=>b.id===sub);sfx('open');
+ showModal(head(`🎬 ${SUBJ[sub].name} videos`,b?b.wall:'#2b2d42')+`<div class="body">${VIDEOS[sub].map((v,i)=>`<div class="stat"><span class="em">${S.watched.includes(vidKey(sub,i))?'✅':'🎬'}</span><div class="grow"><b>${esc(v.title)}</b><div class="small">${v.scenes.length} parts${S.watched.includes(vidKey(sub,i))?' • watched':' • +15 🪙 for watching'}</div></div><button class="big" style="width:auto;margin:0;padding:8px 16px;font-size:17px" onclick="playVideo('${sub}',${i})">▶ Watch</button></div>`).join('')}
+ ${b&&b.id!=='home'?`<button class="big alt" onclick="openLesson(BUILDINGS.find(b=>b.id==='${sub}'))">Go to the quiz ✏️</button>`:''}</div>`)
+}
+function playVideo(sub,i,from){
+ const v=VIDEOS[sub][i];
+ showModal(head(`🎬 ${esc(v.title)}`,'#2b2d42')+`<div class="body">
+  <canvas id="vc" width="1280" height="720" style="width:100%;aspect-ratio:16/9;border-radius:16px;background:#000;display:block"></canvas>
+  <div style="height:6px;background:#e5dccb;border-radius:4px;margin-top:8px;overflow:hidden"><i id="vbar" style="display:block;height:100%;width:0;background:var(--acc)"></i></div>
+  <div class="speech" id="vcap" style="margin-top:10px;min-height:66px"></div>
+  <div style="display:flex;gap:8px;margin-top:10px;justify-content:center">
+   <button class="iconbtn" onclick="vStep(-1)" title="Back">⏮️</button><button class="iconbtn" id="vpp" onclick="vToggle()" title="Pause">⏸️</button><button class="iconbtn" onclick="vStep(1)" title="Next">⏭️</button><button class="iconbtn" onclick="vStop();${from==='tv'?'watchTV()':`openVideoMenu('${sub}')`}" title="All videos">📋</button></div></div>`);
+ V={sub,i,v,s:0,t:0,paused:false,last:performance.now(),from};vScene(0);cancelAnimationFrame(vRAF);vRAF=requestAnimationFrame(vLoop)
+}
+function vDur(sc){return Math.max(4,sc.say.length*.075)}
+function vScene(n){V.s=n;V.t=0;const sc=V.v.scenes[n];vcap.textContent=sc.say;if(S.sound)say(sc.say)}
+function vStep(d){if(!V)return;const n=Math.max(0,Math.min(V.v.scenes.length-1,V.s+d));vScene(n)}
+function vToggle(){V.paused=!V.paused;vpp.textContent=V.paused?'▶️':'⏸️';if('speechSynthesis' in window){V.paused?speechSynthesis.pause():speechSynthesis.resume()}}
+function vStop(){cancelAnimationFrame(vRAF);V=null;if('speechSynthesis' in window)speechSynthesis.cancel()}
+function vLoop(now){
+ const c=document.getElementById('vc');if(!V||!c){vStop();return}
+ const dt=Math.min(.1,(now-V.last)/1000);V.last=now;if(!V.paused)V.t+=dt;
+ const sc=V.v.scenes[V.s],dur=vDur(sc),x=c.getContext('2d');
+ x.setTransform(2,0,0,2,0,0);x.clearRect(0,0,640,360);sc.draw(x,V.t,ease(V.t/dur));
+ const total=V.v.scenes.reduce((a,s)=>a+vDur(s),0),done=V.v.scenes.slice(0,V.s).reduce((a,s)=>a+vDur(s),0)+Math.min(V.t,dur);vbar.style.width=(done/total*100)+'%';
+ const talking=S.sound&&'speechSynthesis' in window&&speechSynthesis.speaking;
+ if(!V.paused&&V.t>=dur&&(!talking||V.t>dur+6)){if(V.s<V.v.scenes.length-1)vScene(V.s+1);else return vEnd()}
+ vRAF=requestAnimationFrame(vLoop)
+}
+function vEnd(){
+ const {sub,i,v,from}=V,k=vidKey(sub,i),first=!S.watched.includes(k);vStop();
+ if(first){S.watched.push(k);addCoins(15);addXP(10);sfx('coin')}
+ const b=BUILDINGS.find(b=>b.id===sub);
+ card.innerHTML=head(`🎬 ${esc(v.title)}`,'#2b2d42')+`<div class="body result"><div class="stars">🎬</div><h2 style="margin:4px 0">The end!</h2>${first?'<p>🪙 +15 coins &nbsp; ✨ +10 XP for watching</p>':'<p>Watching again helps you remember!</p>'}
+  <button class="big" onclick="playVideo('${sub}',${i},'${from||''}')">Watch again 🔁</button>
+  ${from==='tv'?`<button class="big alt" onclick="watchTV()">More shows 📺</button>`:`<button class="big alt" onclick="openLesson(BUILDINGS.find(b=>b.id==='${sub}'))">Take the quiz ✏️</button><button class="ghost" onclick="openVideoMenu('${sub}')">More videos</button>`}</div>`;
+ checkQuests()
+}
 
 // ================= Sign in & accounts =================
 let authTab='in',draft=null;
