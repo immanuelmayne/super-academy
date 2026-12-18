@@ -788,7 +788,7 @@ function startScreen(){
   :`<label class="lb">Pick a username</label><input type="text" id="un" maxlength="14" placeholder="3–14 letters or numbers" autocomplete="username">
    <label class="lb">Make a password</label><input type="password" id="pw" maxlength="30" placeholder="At least 4 characters" autocomplete="new-password">
    <label class="lb">Type it again</label><input type="password" id="pw2" maxlength="30" autocomplete="new-password" onkeydown="if(event.key==='Enter')signUp()">
-   <p class="small">🔒 Accounts are saved on this device. Ask a grown-up to help you remember your password.</p>
+   <p class="small">🔒 Accounts are saved on this device. Ask a grown-up to help you remember your password. <a href="privacy.html" target="_blank">Privacy</a></p>
    <button class="big" onclick="signUp()">Next: make my character ▶</button>`}
   <div id="authErr" class="err"></div><div id="installBox"></div></div>`);renderInstall();
  setTimeout(()=>{const f=document.getElementById(authTab==='in'&&lastOk?'pw':'un');if(f)f.focus()},60)
