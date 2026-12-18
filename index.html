@@ -333,13 +333,13 @@ const ITEMS=[
  {id:'bag_star',type:'bag',name:'Star Backpack',v:'#ffc93c',price:120},
  {id:'bag_rainbow',type:'bag',name:'Rainbow Backpack',v:'rainbow',price:180},
  {id:'bag_rocket',type:'bag',name:'Rocket Pack',v:'rocket',price:350},
- {id:'pet_cat',type:'pet',name:'Kitty',v:'🐱',price:150},
- {id:'pet_dog',type:'pet',name:'Puppy',v:'🐶',price:150},
- {id:'pet_bunny',type:'pet',name:'Bunny',v:'🐰',price:180},
- {id:'pet_turtle',type:'pet',name:'Turtle',v:'🐢',price:200},
- {id:'pet_owl',type:'pet',name:'Owlet',v:'🦉',price:250},
- {id:'pet_unicorn',type:'pet',name:'Unicorn',v:'🦄',price:450},
- {id:'pet_dragon',type:'pet',name:'Dragon',v:'🐉',price:600},
+ {id:'pet_cat',type:'pet',name:'Kitty',v:'🐱',price:150,skill:{tag:2,stars:2,race:1,why:'Quick paws pounce on runners'}},
+ {id:'pet_dog',type:'pet',name:'Puppy',v:'🐶',price:150,skill:{tag:3,stars:1,race:2,why:'Loves to chase!'}},
+ {id:'pet_bunny',type:'pet',name:'Bunny',v:'🐰',price:180,skill:{tag:1,stars:2,race:3,why:'Super-fast hopper'}},
+ {id:'pet_turtle',type:'pet',name:'Turtle',v:'🐢',price:200,skill:{tag:1,stars:1,race:1,why:'Slow and steady, but always tries'}},
+ {id:'pet_owl',type:'pet',name:'Owlet',v:'🦉',price:250,skill:{tag:1,stars:3,race:2,why:'Sharp eyes spot every star'}},
+ {id:'pet_unicorn',type:'pet',name:'Unicorn',v:'🦄',price:450,skill:{tag:2,stars:2,race:3,why:'Gallops like the wind'}},
+ {id:'pet_dragon',type:'pet',name:'Dragon',v:'🐉',price:600,skill:{tag:3,stars:3,race:2,why:'Flies anywhere fast'}},
  {id:'dec_plant',type:'decor',name:'Plant',v:'🪴',price:40,slot:{x:12,y:2},label:'🪴 Water the plant',act:()=>toast('💧 The plant looks happy! Plants need water, light and air to grow.')},
  {id:'dec_lamp',type:'decor',name:'Lamp',v:'💡',price:50,slot:{x:3,y:2},label:'💡 Switch the lamp',act:()=>{S.lampOff=!S.lampOff;sfx('click');toast(S.lampOff?'💡 Lamp off':'💡 Lamp on ✨')}},
  {id:'dec_teddy',type:'decor',name:'Teddy Bear',v:'🧸',price:60,slot:{x:1,y:5},label:'🧸 Hug teddy',act:()=>toast('🤗 Teddy says you are doing great!')},
@@ -526,9 +526,9 @@ function renderShop(){
  showModal(head('🛍️ Gear Shop','#ff8fb1')+`<div class="body">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px"><b>Spend coins you earned by learning!</b><span class="pill">🪙 ${S.coins}</span></div>
   <div class="tabs">${TABS.map(([k,l])=>`<button class="${shopTab===k?'on':''}" onclick="shopTab='${k}';renderShop()">${l}</button>`).join('')}</div>
-  ${shopTab==='decor'?'<p class="small">Furniture goes straight into your house. Some of it does fun things!</p>':''}
+  ${shopTab==='pet'?'<p class="small">🐾 Pets help you in games! 🏃 Tag • ⭐ Star Hunt • 🚩 Flag Race. More stars = better helper.</p>':''}${shopTab==='decor'?'<p class="small">Furniture goes straight into your house. Some of it does fun things!</p>':''}
   <div class="grid">${list.map(it=>{const own=S.owned.includes(it.id),on=S.look[it.type]===it.id;
-   return `<div class="item">${itemIcon(it)}<div><b>${it.name}</b></div>
+   return `<div class="item">${itemIcon(it)}<div><b>${it.name}</b></div>${it.skill?petSkillLine(it):''}
    ${own?(it.type==='decor'?`<button class="on" disabled>✓ In your house</button>`:`<button class="${on?'on':''}" onclick="equip('${it.id}')">${on?'✓ Wearing':'Use'}</button>`):`<button class="buy" ${S.coins<it.price?'disabled':''} onclick="buy('${it.id}')">🪙 ${it.price}</button>`}</div>`}).join('')}</div></div>`);
  drawBagIcons()
 }
@@ -588,7 +588,7 @@ function readBook(){const k=pick(SUBS);sfx('open');showModal(head('📖 Reading 
 function watchTV(){sfx('open');const all=SUBS.flatMap(s=>VIDEOS[s].map((v,i)=>({s,i,v})));showModal(head('📺 Super TV','#2b2d42')+`<div class="body"><p class="small">Pick a show to watch!</p>${all.map(o=>`<div class="stat"><span class="em">${SUBJ[o.s].emoji}</span><div class="grow"><b>${esc(o.v.title)}</b><div class="small">${SUBJ[o.s].name}${S.watched.includes(vidKey(o.s,o.i))?' • ✅ watched':''}</div></div><button class="big" style="width:auto;margin:0;padding:8px 16px;font-size:17px" onclick="playVideo('${o.s}',${o.i},'tv')">▶</button></div>`).join('')}<button class="big alt" onclick="closeModal()">Turn off</button></div>`)}
 
 // ================= Activities =================
-const actCard=(k,t,d,s)=>`<div class="stat"><div class="grow"><b style="font-size:18px">${t}</b><div class="small">${d}</div><div class="small">${s}</div></div><button class="big" style="width:auto;margin:0;padding:10px 18px;font-size:17px" onclick="startAct('${k}')">Play ▶</button></div>`;
+const actCard=(k,t,d,s)=>`<div class="stat"><div class="grow"><b style="font-size:18px">${t}</b><div class="small">${d}</div><div class="small">${s}</div>${petHelpNote(k)}<div class="small" style="margin-top:4px"><b>Best helpers, in order:</b><br>${helperList(k)}</div></div><button class="big" style="width:auto;margin:0;padding:10px 18px;font-size:17px" onclick="startAct('${k}')">Play ▶</button></div>`;
 function openActivities(){
  sfx('open');const st=S.stats;
  showModal(head('🐯 Coach Tigo','#e76f51')+`<div class="body"><div class="npcface">🐯</div><div class="speech">Ready to play, ${esc(S.name)}? Moving your body helps your brain learn too! 💪</div>
@@ -609,11 +609,22 @@ function startAct(k){
   toast('🏃 You are IT! Tag everyone!')}
  else if(k==='stars'){ACT={type:'stars',t:60,items:spawnStars(10),got:0};toast('⭐ Find the stars! Follow the orange arrow.')}
  else{ACT={type:'race',t:0,limit:60,items:RACE_FLAGS.map((f,i)=>({x:(f[0]+.5)*T,y:(f[1]+.5)*T,n:i+1,done:false})),got:0};toast('🚩 Run to flag 1!')}
+ const lv=petSkill(S.look.pet,k);if(lv){ACT.pet={x:player.x-24,y:player.y+4,lv,rest:0,face:1,got:0};if(k==='race')ACT.boost=RACE_BOOST[lv];setTimeout(()=>{if(ACT)toast('🐾 '+item(S.look.pet).name+' is helping you! '+dots(lv))},1600)}
  sfx('level');actBar.classList.remove('hide');updateActBar();checkQuests()
 }
+// ---- Pet helpers ----
+const PET_SPD={tag:[0,80,110,140],stars:[0,55,75,100]},PET_MAX={tag:[0,1,2,3],stars:[0,3,6,9]},RACE_BOOST=[1,1.1,1.2,1.35];
+const petSkill=(id,g)=>{const p=id&&item(id);return p&&p.skill?p.skill[g]:0};
+const dots=n=>'⭐'.repeat(n)+'☆'.repeat(3-n);
+function petSkillLine(it){return '<div class="small" style="line-height:1.5">🏃 '+dots(it.skill.tag)+'<br>⭐ '+dots(it.skill.stars)+'<br>🚩 '+dots(it.skill.race)+'</div>'}
+function helperList(g){const pets=ITEMS.filter(i=>i.type==='pet').sort((a,b)=>b.skill[g]-a.skill[g]||a.price-b.price);
+ return pets.map((p,i)=>{const own=S.owned.includes(p.id),on=S.look.pet===p.id;return '<span title="'+p.name+': '+p.skill.why+'" style="display:inline-block;margin:2px 2px;padding:1px 6px;border-radius:10px;white-space:nowrap;background:'+(on?'#ffe08a':own?'#d8f3dc':'#eee')+';opacity:'+(own?1:.6)+'">'+(i+1)+'. '+p.v+' '+'⭐'.repeat(p.skill[g])+'</span>'}).join('')}
+function petHelpNote(g){const lv=petSkill(S.look.pet,g);if(!lv)return '<div class="small">🐾 No pet with you. Adopt one at the Gear Shop and it will help!</div>';
+ const p=item(S.look.pet);return '<div class="small">🐾 Your '+p.name+' '+p.v+' helps: '+dots(lv)+' '+(g==='race'?'(you run '+Math.round((RACE_BOOST[lv]-1)*100)+'% faster)':g==='tag'?'(it can tag up to '+PET_MAX.tag[lv]+' runner'+(lv>1?'s':'')+')':'(it can grab up to '+PET_MAX.stars[lv]+' stars)')+'</div>'}
 function updateActBar(){const A=ACT;if(!A)return;actTxt.textContent=A.type==='tag'?`🏃 Tag! ${A.caught}/4 tagged • ⏱️ ${Math.ceil(A.t)}s`:A.type==='stars'?`⭐ ${A.got}/${A.items.length} stars • ⏱️ ${Math.ceil(A.t)}s`:`🚩 Flag ${Math.min(A.got+1,6)}/6 • ⏱️ ${A.t.toFixed(1)}s`}
 function updateAct(dt){
  const A=ACT;if(A.type==='race')A.t+=dt;else A.t-=dt;
+ if(A.pet){updatePet(A,dt);if(ACT!==A)return}
  if(A.type==='tag'){
   const F=FIELD,x0=F.x*T+16,x1=(F.x+F.w)*T-16,y0=F.y*T+16,y1=(F.y+F.h)*T-16;
   for(const r of A.runners){if(r.tagged)continue;
@@ -636,6 +647,18 @@ function updateAct(dt){
   if(A.got>=6)return finishAct(true);if(A.t>=A.limit)return finishAct(false)}
  updateActBar()
 }
+function updatePet(A,dt){const P=A.pet;let tg=null;
+ if(A.type==='tag'){let bd=1e9;for(const r of A.runners)if(!r.tagged){const d=Math.hypot(r.x-P.x,r.y-P.y);if(d<bd){bd=d;tg=r}}}
+ else if(A.type==='stars'){let bd=1e9;for(const s of A.items)if(!s.done){const d=Math.hypot(s.x-P.x,s.y-P.y);if(d<bd){bd=d;tg=s}}}
+ else tg=A.items[A.got];
+ if(P.rest>0)P.rest-=dt;const follow=!tg||P.rest>0||(A.type!=='race'&&P.got>=PET_MAX[A.type][P.lv]);
+ const gx=follow?player.x-24*player.face:tg.x,gy=follow?player.y+4:tg.y,dx=gx-P.x,dy=gy-P.y,d=Math.hypot(dx,dy);
+ const sp=A.type==='race'?SP*A.boost*1.05:follow?SP*1.2:PET_SPD[A.type][P.lv];
+ if(d>2){const m=Math.min(d,sp*dt);P.x+=dx/d*m;P.y+=dy/d*m;if(Math.abs(dx)>1)P.face=Math.sign(dx)}
+ if(follow||A.type==='race')return;
+ if(A.type==='tag'&&d<26){tg.tagged=true;A.caught++;P.got++;P.rest=3;sfx('coin');toast('🐾 '+item(S.look.pet).name+' tagged '+tg.name+'!');if(A.caught>=4)finishAct(true)}
+ else if(A.type==='stars'&&d<24){tg.done=true;A.got++;P.got++;P.rest=1.5;addCoins(5);sfx('coin');if(A.got>=A.items.length)finishAct(true)}
+}
 function finishAct(win){
  const A=ACT;ACT=null;actBar.classList.add('hide');let msg,coins=0,xp=0;
  if(A.type==='tag'){coins=A.caught*10+(win?40:0);xp=win?40:A.caught*8;if(win)S.stats.tagWins++;msg=win?`You tagged everyone with ${Math.ceil(A.t)} seconds left!`:`Time's up! You tagged ${A.caught} of 4.`}
@@ -643,7 +666,7 @@ function finishAct(win){
  else if(win){S.stats.raceDone++;const best=!S.stats.bestRace||A.t<S.stats.bestRace;if(best)S.stats.bestRace=A.t;coins=50+(best?20:0);xp=40;msg=`Finished in ${A.t.toFixed(1)} seconds!${best?' 🥇 New best time!':''}`}
  else{coins=A.got*5;xp=A.got*4;msg=`Out of time! You reached ${A.got} of 6 flags.`}
  if(coins)addCoins(coins);if(xp)addXP(xp);sfx(win?'level':'click');
- showModal(head('🐯 Coach Tigo','#e76f51')+`<div class="body result"><div class="stars">${win?'🏆':'💪'}</div><h2 style="margin:4px 0">${msg}</h2>${A.type==='stars'?`<p class="small">You also got 🪙 5 for each star you found.</p>`:''}<p>🪙 +${coins} coins &nbsp; ✨ +${xp} XP</p>
+ showModal(head('🐯 Coach Tigo','#e76f51')+`<div class="body result"><div class="stars">${win?'🏆':'💪'}</div><h2 style="margin:4px 0">${msg}</h2>${A.type==='stars'?`<p class="small">You also got 🪙 5 for each star you found.</p>`:''}${A.pet&&A.pet.got?'<p class="small">🐾 Your '+item(S.look.pet).name+' helped with '+A.pet.got+(A.type==='tag'?' tag':' star')+(A.pet.got>1?'s':'')+'!</p>':A.pet&&A.type==='race'?'<p class="small">🐾 Your '+item(S.look.pet).name+' helped you run faster!</p>':''}<p>🪙 +${coins} coins &nbsp; ✨ +${xp} XP</p>
   <button class="big" onclick="startAct('${A.type}')">Play again 🔁</button><button class="big alt" onclick="closeModal()">Done 👍</button></div>`);
  checkQuests()
 }
@@ -872,14 +895,14 @@ function interactables(){
 }
 function update(dt){
  S.time+=dt*4;if(S.time>=1440)S.time-=1440;clockTick();
- let vx=(keys.r?1:0)-(keys.l?1:0),vy=(keys.dn?1:0)-(keys.u?1:0);player.moving=false;
+ const SPD=SP*(ACT&&ACT.boost?ACT.boost:1);let vx=(keys.r?1:0)-(keys.l?1:0),vy=(keys.dn?1:0)-(keys.u?1:0);player.moving=false;
  if(vx||vy){path=null;pending=null;marker=null;const l=Math.hypot(vx,vy);vx/=l;vy/=l;
-  const nx=player.x+vx*SP*dt,ny=player.y+vy*SP*dt;if(free(nx,player.y))player.x=nx;if(free(player.x,ny))player.y=ny;
+  const nx=player.x+vx*SPD*dt,ny=player.y+vy*SPD*dt;if(free(nx,player.y))player.x=nx;if(free(player.x,ny))player.y=ny;
   player.moving=true;if(vx)player.face=Math.sign(vx)}
  else if(path&&path.length){const n=path[0],tx=(n.x+.5)*T,ty=(n.y+.5)*T,dx=tx-player.x,dy=ty-player.y,d=Math.hypot(dx,dy);
   player.moving=true;if(Math.abs(dx)>1)player.face=Math.sign(dx);
-  if(d<=SP*dt){player.x=tx;player.y=ty;path.shift();if(!path.length){path=null;marker=null;const p=pending;pending=null;if(p)p()}}
-  else{player.x+=dx/d*SP*dt;player.y+=dy/d*SP*dt}}
+  if(d<=SPD*dt){player.x=tx;player.y=ty;path.shift();if(!path.length){path=null;marker=null;const p=pending;pending=null;if(p)p()}}
+  else{player.x+=dx/d*SPD*dt;player.y+=dy/d*SPD*dt}}
  if(player.moving){trail.push({x:player.x,y:player.y});if(trail.length>40)trail.shift()}
  if(!S)return;
  if(S.scene==='house'){if(Math.floor(player.y/T)>=HH-1){exitHouse();return}}
@@ -966,7 +989,7 @@ function drawAvatar(c,x,y,look,t,moving,face){
 }
 function nameTag(text,x,y,color='#2b2d42'){ctx.font='bold 12px "Trebuchet MS",sans-serif';const w=ctx.measureText(text).width+12;ctx.fillStyle='rgba(255,255,255,.85)';rr(ctx,x-w/2,y-9,w,18,8);ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(text,x,y)}
 function playerEnts(ents,t){
- if(S.look.pet){const p=trail.length>14?trail[trail.length-15]:{x:player.x-24,y:player.y+4};
+ if(S.look.pet){const p=ACT&&ACT.pet&&S.scene==='world'?ACT.pet:trail.length>14?trail[trail.length-15]:{x:player.x-24,y:player.y+4};
   ents.push({y:p.y,draw:()=>{ctx.fillStyle='rgba(0,0,0,.18)';ctx.beginPath();ctx.ellipse(p.x,p.y+12,9,3,0,0,7);ctx.fill();emo(ctx,item(S.look.pet).v,p.x,p.y-2+Math.abs(Math.sin(t*8))*-3,24)}})}
  ents.push({y:player.y,draw:()=>{drawAvatar(ctx,player.x,player.y,S.look,t,player.moving,player.face);nameTag(S.name,player.x,player.y-(S.look.hat?46:38))}})
 }
