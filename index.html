@@ -651,7 +651,7 @@ function quitAct(){if(!ACT)return;ACT=null;actBar.classList.add('hide');toast('G
 
 // ================= Lesson videos =================
 // Each video is a list of scenes: narration text + an animated drawing (k = 0..1 progress, t = seconds into scene)
-function vtext(x,s,X,Y,size,col='#2b2d42',align='center'){x.font=`900 ${size}px "Trebuchet MS",sans-serif`;x.textAlign=align;x.textBaseline='middle';x.lineWidth=size/6;x.strokeStyle='#fff';x.strokeText(s,X,Y);x.fillStyle=col;x.fillText(s,X,Y)}
+function vtext(x,s,X,Y,size,col='#2b2d42',align='center'){x.font=`900 ${size}px "Trebuchet MS",sans-serif`;x.textAlign=align;x.textBaseline='middle';x.lineWidth=size/6;x.lineJoin='round';x.strokeStyle=col==='#fff'?'rgba(0,0,0,.45)':'#fff';x.strokeText(s,X,Y);x.fillStyle=col;x.fillText(s,X,Y)}
 function vemo(x,ch,X,Y,size){x.fillStyle='#000';x.font=size+'px '+EMO;x.textAlign='center';x.textBaseline='middle';x.fillText(ch,X,Y)}
 const ease=k=>k<0?0:k>1?1:1-Math.pow(1-k,3);
 function vsky(x,top='#8fd3ff',bot='#d8f3ff'){const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,top);g.addColorStop(1,bot);x.fillStyle=g;x.fillRect(0,0,640,360)}
