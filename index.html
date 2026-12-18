@@ -4,6 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Super Academy</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#4f8ff7">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Super Academy">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{--panel:#fffaf0;--ink:#2b2d42;--acc:#ff7a59;--good:#2ecc71;--bad:#ef476f;--gold:#ffc93c;--blue:#4f8ff7}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--acc) transparent}
@@ -782,7 +790,7 @@ function startScreen(){
    <label class="lb">Type it again</label><input type="password" id="pw2" maxlength="30" autocomplete="new-password" onkeydown="if(event.key==='Enter')signUp()">
    <p class="small">🔒 Accounts are saved on this device. Ask a grown-up to help you remember your password.</p>
    <button class="big" onclick="signUp()">Next: make my character ▶</button>`}
-  <div id="authErr" class="err"></div></div>`);
+  <div id="authErr" class="err"></div><div id="installBox"></div></div>`);renderInstall();
  setTimeout(()=>{const f=document.getElementById(authTab==='in'&&lastOk?'pw':'un');if(f)f.focus()},60)
 }
 async function signIn(){
@@ -1047,6 +1055,19 @@ function render(t){
 let last=performance.now(),saveT=0;
 function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(playing&&!modal){update(dt);saveT+=dt;if(saveT>5){saveT=0;save()}}render(now/1000);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
+// ================= Install as an app =================
+let installEvt=null;
+const isApp=()=>matchMedia('(display-mode: standalone)').matches||matchMedia('(display-mode: fullscreen)').matches||navigator.standalone;
+const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;renderInstall()});
+addEventListener('appinstalled',()=>{installEvt=null;renderInstall();toast('📲 Super Academy is installed! Find it on your home screen.')});
+function renderInstall(){const b=document.getElementById('installBox');if(!b)return;
+ if(isApp()||location.protocol==='file:'){b.innerHTML='';return}
+ if(installEvt)b.innerHTML='<button class="big alt" onclick="installApp()">📲 Install the Super Academy app</button>';
+ else if(isIOS())b.innerHTML='<p class="small" style="text-align:center;margin-top:12px">📲 <b>Get the app:</b> tap the Share button <b>⬆️</b>, then <b>Add to Home Screen</b>.</p>';
+ else b.innerHTML='<p class="small" style="text-align:center;margin-top:12px">📲 <b>Get the app:</b> open the browser menu and choose <b>Install Super Academy</b> or <b>Add to Home screen</b>.</p>'}
+async function installApp(){if(!installEvt)return;installEvt.prompt();const r=await installEvt.userChoice;installEvt=null;renderInstall();if(r.outcome==='accepted')toast('📲 Installing…')}
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 startScreen();
 </script>
 </body>
